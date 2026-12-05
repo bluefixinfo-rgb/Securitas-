@@ -136,8 +136,8 @@ var k=q.length>=10&&!/\d/.test(q)&&q.match(/^([A-Z]{2,}(?:<[A-Z]+)*)<<([A-Z]+(?:
 if(k&&!o.n){o.n=k[1].replace(/</g,' ');o.v=k[2].replace(/</g,' ');o.mrz=true}});
 if(!o.n||!o.v){lines.forEach(function(l,i){
 if(/geburtsname|birth|geburtsort|place|datum|date/i.test(l))return;
-var nx=(lines[i+1]||'').replace(/[^A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\- ]/g,'').trim();
-if(/vorname|given/i.test(l)){if(!o.v&&nx.length>1)o.v=nx}
+var nx=(lines[i+1]||'').replace(/[^A-Za-z\u00c0-\u00ff\- ]/g,'').trim();
+if(/vorname|given|pr.nom/i.test(l)){if(!o.v&&nx.length>1)o.v=nx}
 else if(/(^|\s|\/)(nach|familien)?name|surname/i.test(l)){if(!o.n&&nx.length>1)o.n=nx}})}
 var SK=/BUNDES|REPUBLIK|DEUTSCH|PERSONAL|AUSWEIS|IDENTITY|CARD|NAME|VORNAM|GIVEN|SURNAME|GEBURT|BIRTH|DATE|STAAT|NATION|GESCHL|SEX|G\u00dcLTIG|GULTIG|EXPIR|SIGNAT|UNTERSCH|FEDERAL|GERMAN|ORT|PLACE|AUSSTELL|ANSCHRIFT|AUTHORITY|BEH\u00d6RDE|NUMMER|NUMBER|ACCESS|FAMILIEN|ALTER/;
 var cand=[];lines.forEach(function(l){var w=l.replace(/[^A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\- ]/g,'').trim();
@@ -192,13 +192,13 @@ else $('camt').textContent=ticks>8?'Nicht vollst\u00e4ndig erkannt \u2013 Ausl\u
 busy=false}
 function finish(o){var v=$('vid');scan=thumb(v);stopCam();$('pv').src=scan;setDone('Automatisch gelesen \u2013 zum erneuten Scannen tippen');if(o.v)$('cv').value=cap(o.v);$('cn').value=cap(o.n);$('cb').value=o.b;$('dbgt').textContent=lastTxt;renderChips(!!o.weak);if(o.weak)$('scs').textContent='Bitte Namen kontrollieren, dann Person pr\u00fcfen tippen';else check()}
 async function shot(){var v=$('vid');if(!v.videoWidth)return;var c=snap(v),img=AI_URL?colorShot(v):'';scan=thumb(v);stopCam();$('pv').src=scan;
-if(img){setDone('Ausweis wird gelesen …');var ai=await aiRead(img);if(ai){lastTxt='KI-Auslesung (nur Name und Geburtsdatum)';fill(ai);return}await getWorker()}
+if(img){setDone('Ausweis wird gelesen …');var ai=await aiRead(img);if(ai){lastTxt='KI-Auslesung (nur Name und Geburtsdatum)';fill(ai);return}$('scs').textContent='KI nicht erreichbar – lese mit Texterkennung …';await getWorker()}
 if(!worker){setDone('Ausweis erfasst \u2013 bitte Daten eingeben');return}
 setDone('Ausweis wird gelesen \u2026');
 try{fill(acc2(acc,await readFrame(c)))}catch(e){$('scs').textContent='Bitte Daten eingeben'}}
 async function ocr(f){var fail='Automatisches Lesen nicht m\u00f6glich \u2013 bitte Daten eingeben';
 $('scs').textContent='Ausweis wird gelesen \u2026';
-cset=[];renderChips(false);if(AI_URL){var ai=await new Promise(function(r){shrink(f,function(u){aiRead(u).then(r)},1600,.85)});if(ai){lastTxt='KI-Auslesung (nur Name und Geburtsdatum)';fill(ai);return}}var w=await getWorker();if(!w){$('scs').textContent=fail;return}
+cset=[];renderChips(false);if(AI_URL){var ai=await new Promise(function(r){shrink(f,function(u){aiRead(u).then(r)},1600,.85)});if(ai){lastTxt='KI-Auslesung (nur Name und Geburtsdatum)';fill(ai);return}$('scs').textContent='KI nicht erreichbar – lese mit Texterkennung …'}var w=await getWorker();if(!w){$('scs').textContent=fail;return}
 big(f,async function(c){try{fill(await readFrame(c))}catch(e){$('scs').textContent=fail}})}
 $('cf').onchange=function(){var f=this.files[0];if(!f)return;shrink(f,function(u){scan=u;$('pv').src=u;$('sc').className='scan done';$('sct').textContent='Ausweis gescannt ✓';$('scs').textContent='Zum erneuten Scannen auf die Kamera tippen';$('go').textContent='Neu scannen';$('fields').className='card';$('out').innerHTML='';ocr(f)})};
 function check(){setTimeout(function(){$('out').scrollIntoView({behavior:'smooth',block:'start'})},80);
