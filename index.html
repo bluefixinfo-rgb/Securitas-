@@ -108,8 +108,16 @@ for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i
 function sim(a,b){a=norm(a);b=norm(b);if(!a||!b)return 0;return 1-lev(a,b)/Math.max(a.length,b.length)}
 function de(d){return d?d.split('-').reverse().join('.'):'–'}
 function tab(n){$('p1').className=n==1?'':'hide';$('p2').className=n==2?'':'hide';$('t1').className=n==1?'on':'';$('t2').className=n==2?'on':'';if(n==2)render()}
-function shrink(file,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,320/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};im.src=r.result};r.readAsDataURL(file)}
+function shrink(file,cb,mx,q){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,(mx||320)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',q||.7))};im.src=r.result};r.readAsDataURL(file)}
 var scan='';
+var AI_URL='/api/ausweis';
+function colorShot(v){var s=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=v.videoWidth*s;c.height=v.videoHeight*s;c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
+async function aiRead(img){
+try{var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},25000);
+var r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:img}),signal:ctl.signal});clearTimeout(to);
+if(!r.ok)return null;var j=await r.json();
+if(!j||(!j.n&&!j.b))return null;
+return {v:cap(j.v||''),n:cap(j.n||''),b:/^\d{4}-\d{2}-\d{2}$/.test(j.b||'')?j.b:'',mrz:true,weak:false,cands:[]}}catch(e){return null}}
 function enh(c){var x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),p=d.data,n=p.length,mn=255,mx=0,i,g;
 for(i=0;i<n;i+=4){g=p[i]*.3+p[i+1]*.59+p[i+2]*.11;p[i]=g;if(g<mn)mn=g;if(g>mx)mx=g}
 var r=(mx-mn)||1;for(i=0;i<n;i+=4){g=(p[i]-mn)*255/r;g=g<0?0:g>255?255:g;p[i]=p[i+1]=p[i+2]=g}
@@ -167,6 +175,7 @@ function stopCam(){clearInterval(tick);tick=null;if(stream){stream.getTracks().f
 async function startCam(){
 try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){$('cf').click();return}
 $('vid').srcObject=stream;$('cam').className='on';last='';acc={v:'',n:'',b:'',mrz:false};ticks=0;cset=[];renderChips(false);
+if(AI_URL){$('camt').textContent='Ausweis in den Rahmen halten und Auslöser tippen';return}
 $('camt').textContent='Texterkennung wird geladen \u2026 (erstes Mal etwas l\u00e4nger)';
 await getWorker();
 if(!$('cam').classList.contains('on'))return;
@@ -182,13 +191,14 @@ else $('camt').textContent=ticks>8?'Nicht vollst\u00e4ndig erkannt \u2013 Ausl\u
 }catch(e){}
 busy=false}
 function finish(o){var v=$('vid');scan=thumb(v);stopCam();$('pv').src=scan;setDone('Automatisch gelesen \u2013 zum erneuten Scannen tippen');if(o.v)$('cv').value=cap(o.v);$('cn').value=cap(o.n);$('cb').value=o.b;$('dbgt').textContent=lastTxt;renderChips(!!o.weak);if(o.weak)$('scs').textContent='Bitte Namen kontrollieren, dann Person pr\u00fcfen tippen';else check()}
-async function shot(){var v=$('vid');if(!v.videoWidth)return;var c=snap(v);scan=thumb(v);stopCam();$('pv').src=scan;
+async function shot(){var v=$('vid');if(!v.videoWidth)return;var c=snap(v),img=AI_URL?colorShot(v):'';scan=thumb(v);stopCam();$('pv').src=scan;
+if(img){setDone('Ausweis wird gelesen …');var ai=await aiRead(img);if(ai){lastTxt='KI-Auslesung (nur Name und Geburtsdatum)';fill(ai);return}await getWorker()}
 if(!worker){setDone('Ausweis erfasst \u2013 bitte Daten eingeben');return}
 setDone('Ausweis wird gelesen \u2026');
 try{fill(acc2(acc,await readFrame(c)))}catch(e){$('scs').textContent='Bitte Daten eingeben'}}
 async function ocr(f){var fail='Automatisches Lesen nicht m\u00f6glich \u2013 bitte Daten eingeben';
 $('scs').textContent='Ausweis wird gelesen \u2026';
-cset=[];renderChips(false);var w=await getWorker();if(!w){$('scs').textContent=fail;return}
+cset=[];renderChips(false);if(AI_URL){var ai=await new Promise(function(r){shrink(f,function(u){aiRead(u).then(r)},1600,.85)});if(ai){lastTxt='KI-Auslesung (nur Name und Geburtsdatum)';fill(ai);return}}var w=await getWorker();if(!w){$('scs').textContent=fail;return}
 big(f,async function(c){try{fill(await readFrame(c))}catch(e){$('scs').textContent=fail}})}
 $('cf').onchange=function(){var f=this.files[0];if(!f)return;shrink(f,function(u){scan=u;$('pv').src=u;$('sc').className='scan done';$('sct').textContent='Ausweis gescannt ✓';$('scs').textContent='Zum erneuten Scannen auf die Kamera tippen';$('go').textContent='Neu scannen';$('fields').className='card';$('out').innerHTML='';ocr(f)})};
 function check(){setTimeout(function(){$('out').scrollIntoView({behavior:'smooth',block:'start'})},80);
