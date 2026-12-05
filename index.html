@@ -128,7 +128,7 @@ return {v:cap(cl(o.vorname)),n:cap(cl(o.nachname)),b:b,mrz:true,weak:false,cands
 async function aiRead(img){aiErr='';var gk='';try{gk=localStorage.getItem('securitas_gk')||''}catch(e){}if(gk)return aiDirect(img,gk);
 try{var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},25000);
 var r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:img}),signal:ctl.signal});clearTimeout(to);
-if(!r.ok){aiErr='HTTP '+r.status;return null}var j=await r.json();
+if(!r.ok){var ej='';try{ej=(await r.json()).error||''}catch(e){}aiErr='HTTP '+r.status+(ej?' ('+ej+')':'');return null}var j=await r.json();
 if(!j||(!j.n&&!j.b)){aiErr='Ausweis nicht lesbar';return null}
 return {v:cap(j.v||''),n:cap(j.n||''),b:/^\d{4}-\d{2}-\d{2}$/.test(j.b||'')?j.b:'',mrz:true,weak:false,cands:[]}}catch(e){aiErr=e&&e.name==='AbortError'?'Zeitüberschreitung':'keine gültige Antwort, Adresse prüfen';return null}}
 function enh(c){var x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),p=d.data,n=p.length,mn=255,mx=0,i,g;
