@@ -105,61 +105,70 @@ function de(d){return d?d.split('-').reverse().join('.'):'–'}
 function tab(n){$('p1').className=n==1?'':'hide';$('p2').className=n==2?'':'hide';$('t1').className=n==1?'on':'';$('t2').className=n==2?'on':'';if(n==2)render()}
 function shrink(file,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,320/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};im.src=r.result};r.readAsDataURL(file)}
 var scan='';
-function big(f,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;var x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(im,0,0,c.width,c.height);cb(c)};im.src=r.result};r.readAsDataURL(f)}
+function enh(c){var x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),p=d.data,n=p.length,mn=255,mx=0,i,g;
+for(i=0;i<n;i+=4){g=p[i]*.3+p[i+1]*.59+p[i+2]*.11;p[i]=g;if(g<mn)mn=g;if(g>mx)mx=g}
+var r=(mx-mn)||1;for(i=0;i<n;i+=4){g=(p[i]-mn)*255/r;g=g<0?0:g>255?255:g;p[i]=p[i+1]=p[i+2]=g}
+x.putImageData(d,0,0)}
+function big(f,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);enh(c);cb(c)};im.src=r.result};r.readAsDataURL(f)}
 function cap(s){return s.toLowerCase().replace(/(^|[\s-])\S/g,function(c){return c.toUpperCase()})}
 function parse(t){
-var o={v:'',n:'',b:''},T=t.replace(/\u00ab/g,'<');
+var o={v:'',n:'',b:'',mrz:false},T=t.replace(/\u00ab/g,'<');
 var lines=T.split('\n').map(function(s){return s.trim()}).filter(Boolean);
 lines.forEach(function(l){var s=l.replace(/\s/g,'').toUpperCase();
-var m=s.match(/(\d{2})(\d{2})(\d{2})\d[MF<X]\d{6}/);
-if(m&&!o.b&&+m[2]<=12&&+m[3]<=31){var yy=+m[1],y=(yy>26?1900:2000)+yy;o.b=y+'-'+m[2]+'-'+m[3]}
-var k=s.length>=12&&!/\d/.test(s)&&s.match(/^([A-Z]{2,}(?:<[A-Z]+)*)<<([A-Z]+(?:<[A-Z]+)*)/);
-if(k&&!o.n){o.n=k[1].replace(/</g,' ');o.v=k[2].replace(/</g,' ')}});
-if(!o.n||!o.v){lines.forEach(function(l,i){var nx=(lines[i+1]||'').replace(/[^A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\- ]/g,'').trim();
+var d=s.replace(/O/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2');
+var m=d.match(/(\d{2})(\d{2})(\d{2})\d[MFX<]\d{6}/);
+if(m&&!o.b&&+m[2]>=1&&+m[2]<=12&&+m[3]>=1&&+m[3]<=31){var yy=+m[1],y=(yy>26?1900:2000)+yy;o.b=y+'-'+m[2]+'-'+m[3];o.mrz=true}
+var q=s.replace(/^P<[A-Z]{3}/,'');
+var k=q.length>=10&&!/\d/.test(q)&&q.match(/^([A-Z]{2,}(?:<[A-Z]+)*)<<([A-Z]+(?:<[A-Z]+)*)/);
+if(k&&!o.n){o.n=k[1].replace(/</g,' ');o.v=k[2].replace(/</g,' ');o.mrz=true}});
+if(!o.n||!o.v){lines.forEach(function(l,i){
+if(/geburtsname|birth|geburtsort|place|datum|date/i.test(l))return;
+var nx=(lines[i+1]||'').replace(/[^A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\- ]/g,'').trim();
 if(/vorname|given/i.test(l)){if(!o.v&&nx.length>1)o.v=nx}
-else if(/(^|\s)(nach|familien)?name|surname/i.test(l)){if(!o.n&&nx.length>1)o.n=nx}})}
+else if(/(^|\s|\/)(nach|familien)?name|surname/i.test(l)){if(!o.n&&nx.length>1)o.n=nx}})}
 if(!o.b){var ds=[],re=/(\d{2})[.\s\/](\d{2})[.\s\/](\d{4})/g,m;while((m=re.exec(T))){var y=+m[3];if(y>=1900&&y<=2026&&+m[2]<=12&&+m[1]<=31)ds.push(m[3]+'-'+m[2]+'-'+m[1])}ds.sort();if(ds.length)o.b=ds[0]}
 return o}
-var stream=null,worker=null,busy=false,tick=null,last='';
+var stream=null,worker=null,busy=false,tick=null,last='',acc={v:'',n:'',b:'',mrz:false},ticks=0;
+function acc2(a,o){var r={v:a.v,n:a.n,b:a.b,mrz:a.mrz};['v','n','b'].forEach(function(k){if(o[k]&&(!r[k]||o.mrz))r[k]=o[k]});if(o.mrz)r.mrz=true;return r}
+async function getWorker(){if(worker)return worker;if(typeof Tesseract==='undefined')return null;
+try{worker=await Promise.race([Tesseract.createWorker('deu'),new Promise(function(_,rj){setTimeout(rj,30000)})])}catch(e){worker=null}return worker}
+async function readFrame(c){
+var o=parse((await worker.recognize(c)).data.text);
+if(!(o.n&&o.b&&o.mrz)){try{await worker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<'});var o2=parse((await worker.recognize(c)).data.text);o=acc2(o,o2)}catch(e){}try{await worker.setParameters({tessedit_char_whitelist:''})}catch(e){}}
+return o}
+function snap(v){var s=Math.min(1,2000/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=v.videoWidth*s;c.height=v.videoHeight*s;c.getContext('2d').drawImage(v,0,0,c.width,c.height);enh(c);return c}
+function thumb(v){var t=document.createElement('canvas'),k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));t.width=v.videoWidth*k;t.height=v.videoHeight*k;t.getContext('2d').drawImage(v,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.75)}
+function setDone(t){$('sc').className='scan done';$('sct').textContent='Ausweis gescannt \u2713';$('scs').textContent=t;$('fields').className='card';$('out').innerHTML=''}
+function fill(o){if(o.v)$('cv').value=cap(o.v);if(o.n)$('cn').value=cap(o.n);if(o.b)$('cb').value=o.b;
+if(o.n&&o.b){$('scs').textContent='Automatisch gelesen \u2713';check()}else $('scs').textContent='Nicht alles erkannt \u2013 bitte erg\u00e4nzen'}
 $('sc').onclick=function(e){if(e&&e.target&&e.target.id==='cf')return;if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)startCam();else $('cf').click()};
 function stopCam(){clearInterval(tick);tick=null;if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('vid').srcObject=null;$('cam').className=''}
 async function startCam(){
 try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){$('cf').click();return}
-$('vid').srcObject=stream;$('cam').className='on';last='';
-if(!worker&&typeof Tesseract!=='undefined'){$('camt').textContent='Texterkennung wird geladen …';
-try{worker=await Promise.race([Tesseract.createWorker('deu'),new Promise(function(_,rj){setTimeout(rj,25000)})])}catch(e){worker=null}}
-if(!worker){$('camt').textContent='Ausweis in den Rahmen halten und Auslöser tippen';return}
-$('camt').textContent='Ausweis in den Rahmen halten (Rückseite am besten)';
+$('vid').srcObject=stream;$('cam').className='on';last='';acc={v:'',n:'',b:'',mrz:false};ticks=0;
+$('camt').textContent='Texterkennung wird geladen \u2026 (erstes Mal etwas l\u00e4nger)';
+await getWorker();
 if(!$('cam').classList.contains('on'))return;
+if(!worker){$('camt').textContent='Ausweis in den Rahmen halten und Ausl\u00f6ser tippen';return}
+$('camt').textContent='Ausweis in den Rahmen halten (R\u00fcckseite am besten)';
 tick=setInterval(grab,1400)}
 async function grab(){
 if(busy||!worker)return;busy=true;
 try{var v=$('vid');if(!v.videoWidth){busy=false;return}
-var s=Math.min(1,1800/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=v.videoWidth*s;c.height=v.videoHeight*s;var x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(v,0,0,c.width,c.height);
-var r=await worker.recognize(c),o=parse(r.data.text);
-if(o.n&&o.b){var key=norm(o.n)+o.b;if(key===last)finish(o);else{last=key;$('camt').textContent='Erkannt – bitte kurz still halten …'}}
-else{last='';$('camt').textContent='Ausweis in den Rahmen halten, gutes Licht, nicht wackeln'}
+var o=await readFrame(snap(v));acc=acc2(acc,o);ticks++;
+if(acc.n&&acc.b){var key=norm(acc.n)+acc.b;if(key===last)finish(acc);else{last=key;$('camt').textContent='Erkannt \u2013 bitte kurz still halten \u2026'}}
+else $('camt').textContent=ticks>8?'Nicht vollst\u00e4ndig erkannt \u2013 Ausl\u00f6ser tippen, Rest erg\u00e4nzen':'Ausweis in den Rahmen halten, gutes Licht, nicht wackeln'
 }catch(e){}
 busy=false}
-function finish(o){
-var v=$('vid'),t=document.createElement('canvas'),s=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));t.width=v.videoWidth*s;t.height=v.videoHeight*s;t.getContext('2d').drawImage(v,0,0,t.width,t.height);
-scan=t.toDataURL('image/jpeg',.75);stopCam();$('pv').src=scan;$('sc').className='scan done';$('sct').textContent='Ausweis gescannt ✓';$('scs').textContent='Automatisch gelesen – zum erneuten Scannen tippen';$('fields').className='card';
-if(o.v)$('cv').value=cap(o.v);$('cn').value=cap(o.n);$('cb').value=o.b;check()}
-function shot(){var v=$('vid');if(!v.videoWidth)return;
-var s=Math.min(1,1800/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=v.videoWidth*s;c.height=v.videoHeight*s;var x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(v,0,0,c.width,c.height);
-var t=document.createElement('canvas'),k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));t.width=v.videoWidth*k;t.height=v.videoHeight*k;t.getContext('2d').drawImage(v,0,0,t.width,t.height);
-scan=t.toDataURL('image/jpeg',.75);stopCam();$('pv').src=scan;$('sc').className='scan done';$('sct').textContent='Ausweis gescannt ✓';$('fields').className='card';$('out').innerHTML='';
-if(worker){$('scs').textContent='Ausweis wird gelesen …';worker.recognize(c).then(function(r){var o=parse(r.data.text);if(o.v)$('cv').value=cap(o.v);if(o.n)$('cn').value=cap(o.n);if(o.b)$('cb').value=o.b;if(o.n&&o.b){$('scs').textContent='Automatisch gelesen ✓';check()}else $('scs').textContent='Nicht alles erkannt – bitte ergänzen'}).catch(function(){$('scs').textContent='Bitte Daten eingeben'})}
-else $('scs').textContent='Ausweis erfasst – bitte Daten eingeben'}
-function ocr(f){
-var fail='Automatisches Lesen nicht m\u00f6glich \u2013 bitte Daten eingeben';
-if(typeof Tesseract==='undefined'){$('scs').textContent=fail;return}
+function finish(o){var v=$('vid');scan=thumb(v);stopCam();$('pv').src=scan;setDone('Automatisch gelesen \u2013 zum erneuten Scannen tippen');if(o.v)$('cv').value=cap(o.v);$('cn').value=cap(o.n);$('cb').value=o.b;check()}
+async function shot(){var v=$('vid');if(!v.videoWidth)return;var c=snap(v);scan=thumb(v);stopCam();$('pv').src=scan;
+if(!worker){setDone('Ausweis erfasst \u2013 bitte Daten eingeben');return}
+setDone('Ausweis wird gelesen \u2026');
+try{fill(acc2(acc,await readFrame(c)))}catch(e){$('scs').textContent='Bitte Daten eingeben'}}
+async function ocr(f){var fail='Automatisches Lesen nicht m\u00f6glich \u2013 bitte Daten eingeben';
 $('scs').textContent='Ausweis wird gelesen \u2026';
-var tm=setTimeout(function(){if(/gelesen \u2026/.test($('scs').textContent))$('scs').textContent=fail},40000);
-big(f,function(c){Tesseract.recognize(c,'deu').then(function(r){clearTimeout(tm);var o=parse(r.data.text);
-if(o.v)$('cv').value=cap(o.v);if(o.n)$('cn').value=cap(o.n);if(o.b)$('cb').value=o.b;
-if(o.n&&o.b){$('scs').textContent='Automatisch gelesen \u2713';check()}
-else $('scs').textContent='Nicht alles erkannt \u2013 bitte erg\u00e4nzen'}).catch(function(){clearTimeout(tm);$('scs').textContent=fail})})}
+var w=await getWorker();if(!w){$('scs').textContent=fail;return}
+big(f,async function(c){try{fill(await readFrame(c))}catch(e){$('scs').textContent=fail}})}
 $('cf').onchange=function(){var f=this.files[0];if(!f)return;shrink(f,function(u){scan=u;$('pv').src=u;$('sc').className='scan done';$('sct').textContent='Ausweis gescannt ✓';$('scs').textContent='Zum erneuten Scannen auf die Kamera tippen';$('go').textContent='Neu scannen';$('fields').className='card';$('out').innerHTML='';ocr(f)})};
 function check(){setTimeout(function(){$('out').scrollIntoView({behavior:'smooth',block:'start'})},80);
 var v=$('cv').value.trim(),n=$('cn').value.trim(),b=$('cb').value;
