@@ -210,8 +210,8 @@ if(acc.n&&acc.b&&(!acc.weak||ticks>6)){var key=norm(acc.n)+acc.b;if(key===last)f
 else $('camt').textContent=ticks>8?'Nicht vollst\u00e4ndig erkannt \u2013 Ausl\u00f6ser tippen, Rest erg\u00e4nzen':'Ausweis in den Rahmen halten, gutes Licht, nicht wackeln'
 }catch(e){}
 busy=false}
-function finish(o){var v=$('vid');scan=thumb(v);stopCam();$('pv').src=scan;setDone('Automatisch gelesen \u2013 zum erneuten Scannen tippen');if(o.v)$('cv').value=cap(o.v);$('cn').value=cap(o.n);$('cb').value=o.b;$('dbgt').textContent=lastTxt;renderChips(!!o.weak);if(o.weak)$('scs').textContent='Bitte Namen kontrollieren, dann Person pr\u00fcfen tippen';else check()}
-async function shot(){var v=$('vid');if(!v.videoWidth)return;var c=snap(v),img=AI_URL?colorShot(v):'';scan=thumb(v);stopCam();$('pv').src=scan;
+function finish(o){var v=$('vid');scan=true;stopCam();setDone('Automatisch gelesen \u2013 zum erneuten Scannen tippen');if(o.v)$('cv').value=cap(o.v);$('cn').value=cap(o.n);$('cb').value=o.b;$('dbgt').textContent=lastTxt;renderChips(!!o.weak);if(o.weak)$('scs').textContent='Bitte Namen kontrollieren, dann Person pr\u00fcfen tippen';else check()}
+async function shot(){var v=$('vid');if(!v.videoWidth)return;var c=snap(v),img=AI_URL?colorShot(v):'';scan=true;stopCam();
 if(img){setDone('Ausweis wird gelesen …');var ai=await aiRead(img);if(ai){lastTxt='KI-Auslesung (nur Name und Geburtsdatum)';fill(ai);return}$('scs').textContent='KI-Fehler ('+aiErr+') – lese mit Texterkennung …';await getWorker()}
 if(!worker){setDone('Ausweis erfasst \u2013 bitte Daten eingeben');return}
 setDone('Ausweis wird gelesen \u2026');
@@ -220,7 +220,7 @@ async function ocr(f){var fail='Automatisches Lesen nicht m\u00f6glich \u2013 bi
 $('scs').textContent='Ausweis wird gelesen \u2026';
 cset=[];renderChips(false);if(AI_URL){var ai=await new Promise(function(r){shrink(f,function(u){aiRead(u).then(r)},1100,.8)});if(ai){lastTxt='KI-Auslesung (nur Name und Geburtsdatum)';fill(ai);return}$('scs').textContent='KI-Fehler ('+aiErr+') – lese mit Texterkennung …'}var w=await getWorker();if(!w){$('scs').textContent=fail;return}
 big(f,async function(c){try{fill(await readFrame(c))}catch(e){$('scs').textContent=fail}})}
-$('cf').onchange=function(){var f=this.files[0];if(!f)return;shrink(f,function(u){scan=u;$('pv').src=u;$('sc').className='scan done';$('sct').textContent='Ausweis gescannt ✓';$('scs').textContent='Zum erneuten Scannen auf die Kamera tippen';$('go').textContent='Neu scannen';$('fields').className='card';$('out').innerHTML='';ocr(f)})};
+$('cf').onchange=function(){var f=this.files[0];if(!f)return;(function(){scan=true;$('sc').className='scan done';$('sct').textContent='Ausweis gescannt ✓';$('scs').textContent='Zum erneuten Scannen auf die Kamera tippen';$('go').textContent='Neu scannen';$('fields').className='card';$('out').innerHTML='';ocr(f)})()};
 function check(){setTimeout(function(){$('out').scrollIntoView({behavior:'smooth',block:'start'})},80);
 var v=$('cv').value.trim(),n=$('cn').value.trim(),b=$('cb').value;
 if(!scan){$('out').innerHTML='<div class="res o"><h2>Scan erforderlich</h2>Bitte zuerst den Ausweis scannen.</div>';return}
@@ -233,7 +233,7 @@ var h='';
 if(hits.length){h='<div class="res r"><h2>HAUSVERBOT</h2>Treffer in der Liste. Zutritt verweigern.</div>'+cards(hits)}
 else if(pos.length){h='<div class="res o"><h2>⚠ Möglicher Treffer</h2>Ähnliche Person gefunden – bitte Ausweis/Foto genau vergleichen.</div>'+cards(pos)}
 else h='<div class="res g"><h2>✓ Kein Hausverbot</h2>Keine Übereinstimmung in der Liste.</div>';
-$('out').innerHTML=h+'<div class="card" style="margin-top:12px"><small style="color:var(--mu)">Gescannter Ausweis</small><img src="'+scan+'" style="width:100%;border-radius:12px;margin-top:8px"></div>'}
+$('out').innerHTML=h}
 function cards(a){return '<div class="card" style="margin-top:12px">'+a.map(function(p){return '<div class="row">'+(p.f?'<img src="'+p.f+'">':'<div class="ph"></div>')+'<div><b>'+esc(p.v)+' '+esc(p.n)+'</b><small>geb. '+de(p.b)+'</small><small>'+esc(p.g||'')+'</small></div></div>'}).join('')+'</div>'}
 function resetC(){['cv','cn','cb','cf'].forEach(function(i){$(i).value=''});scan='';$('pv').removeAttribute('src');$('sc').className='scan';$('sct').textContent='Ausweis scannen';$('scs').textContent='Pflicht – Vorderseite fotografieren';$('go').textContent='📷 Jetzt scannen';$('fields').className='card lock';$('out').innerHTML=''}
 function add(){
