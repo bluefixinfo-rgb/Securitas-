@@ -60,6 +60,7 @@ label{display:block;font-size:12px;letter-spacing:.4px;text-transform:uppercase;
 input[type=text],input[type=date],input:not([type]){width:100%;padding:14px;border:2px solid transparent;border-radius:14px;font-size:16px;background:var(--in);color:var(--tx);outline:none;font-family:inherit}
 input:focus{border-color:var(--bl2)}
 input[type=file].f{padding:10px;border-radius:14px;background:var(--in);width:100%;color:var(--mu)}
+.chip{border:0;background:var(--in);color:var(--tx);padding:11px 15px;border-radius:12px;margin:8px 8px 0 0;font-size:15px;font-weight:700}
 .dbg{margin:0 6px 14px;color:var(--mu);font-size:12px}.dbg pre{white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text}
 input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left;height:52px}
 .btn{width:100%;padding:16px;border:0;border-radius:16px;background:linear-gradient(135deg,#0a3ea8,#2f6bff);color:#fff;font-weight:700;font-size:16px;margin-top:16px;box-shadow:0 6px 16px rgba(47,107,255,.35)}
@@ -83,6 +84,7 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 <div class="card lock" id="fields">
 <label>Vorname</label><input id="cv" autocomplete="off"><label>Nachname</label><input id="cn" autocomplete="off"><label>Geburtsdatum</label><input id="cb" type="date">
 <button class="btn" onclick="check()">Person prüfen</button><button class="btn sec" onclick="resetC()">Neuer Scan</button></div>
+<div id="chips"></div>
 <details class="dbg"><summary>Gelesener Text (zur Fehlersuche)</summary><pre id="dbgt"></pre></details>
 <div id="out"></div></section>
 <section id="p2" class="hide"><div class="card"><b style="font-size:18px">Person eintragen</b>
@@ -115,7 +117,7 @@ x.putImageData(d,0,0)}
 function big(f,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);enh(c);cb(c)};im.src=r.result};r.readAsDataURL(f)}
 function cap(s){return s.toLowerCase().replace(/(^|[\s-])\S/g,function(c){return c.toUpperCase()})}
 function parse(t){
-var o={v:'',n:'',b:'',mrz:false,weak:false},T=t.replace(/\u00ab/g,'<');
+var o={v:'',n:'',b:'',mrz:false,weak:false,cands:[]},T=t.replace(/\u00ab/g,'<');
 var lines=T.split('\n').map(function(s){return s.trim()}).filter(Boolean);
 lines.forEach(function(l){var s=l.replace(/\s/g,'').toUpperCase();
 var d=s.replace(/O/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2');
@@ -129,30 +131,42 @@ if(/geburtsname|birth|geburtsort|place|datum|date/i.test(l))return;
 var nx=(lines[i+1]||'').replace(/[^A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\- ]/g,'').trim();
 if(/vorname|given/i.test(l)){if(!o.v&&nx.length>1)o.v=nx}
 else if(/(^|\s|\/)(nach|familien)?name|surname/i.test(l)){if(!o.n&&nx.length>1)o.n=nx}})}
-if(!o.n){var SK=/BUNDES|REPUBLIK|DEUTSCH|PERSONAL|AUSWEIS|IDENTITY|CARD|NAME|VORNAM|GIVEN|SURNAME|GEBURT|BIRTH|DATE|STAAT|NATION|GESCHL|SEX|G\u00dcLTIG|GULTIG|EXPIR|SIGNAT|UNTERSCH|FEDERAL|GERMAN|ORT|PLACE|AUSSTELL|ANSCHRIFT|AUTHORITY|BEH\u00d6RDE|NUMMER|NUMBER|ACCESS|FAMILIEN|ALTER/;
-var cand=lines.map(function(l){return l.replace(/[^A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\- ]/g,'').trim()}).filter(function(l){return l.length>=3&&l.length<=30&&l===l.toUpperCase()&&/^[A-Z\u00c4\u00d6\u00dc\u00df\- ]+$/.test(l)&&!SK.test(l)});
-if(cand.length>=2&&!o.v){o.n=cand[0];o.v=cand[1];o.weak=true}else if(cand.length&&o.v){o.n=cand[0];o.weak=true}}
+var SK=/BUNDES|REPUBLIK|DEUTSCH|PERSONAL|AUSWEIS|IDENTITY|CARD|NAME|VORNAM|GIVEN|SURNAME|GEBURT|BIRTH|DATE|STAAT|NATION|GESCHL|SEX|G\u00dcLTIG|GULTIG|EXPIR|SIGNAT|UNTERSCH|FEDERAL|GERMAN|ORT|PLACE|AUSSTELL|ANSCHRIFT|AUTHORITY|BEH\u00d6RDE|NUMMER|NUMBER|ACCESS|FAMILIEN|ALTER/;
+var cand=[];lines.forEach(function(l){var w=l.replace(/[^A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\- ]/g,'').trim();
+if(w.length<4||w.length>26||w!==w.toUpperCase()||SK.test(w))return;
+if(!/^[A-Z\u00c4\u00d6\u00dc\u00df\- ]+$/.test(w))return;
+var tk=w.split(/[ \-]+/).filter(Boolean),lg=Math.max.apply(null,tk.map(function(x){return x.length}));
+var vo=(w.match(/[AEIOU\u00c4\u00d6\u00dc]/g)||[]).length,al=w.replace(/[ \-]/g,'').length;
+if(lg<4||vo<1||vo/al>.65||vo/al<.1||/(.)\1\1/.test(w)||/(..)\1/.test(w)||tk.some(function(x){return x.length<2}))return;
+if(cand.indexOf(w)<0)cand.push(w)});
+o.cands=cand;
+if(!o.n){if(cand.length===2&&!o.v){o.n=cand[0];o.v=cand[1];o.weak=true}else if(cand.length===1&&o.v){o.n=cand[0];o.weak=true}}
 if(!o.b){var ds=[],re=/(\d{2})[.\s\/](\d{2})[.\s\/](\d{4})/g,m;while((m=re.exec(T))){var y=+m[3];if(y>=1900&&y<=2026&&+m[2]<=12&&+m[1]<=31)ds.push(m[3]+'-'+m[2]+'-'+m[1])}ds.sort();if(ds.length)o.b=ds[0]}
 return o}
 var stream=null,worker=null,busy=false,tick=null,last='',acc={v:'',n:'',b:'',mrz:false},ticks=0;
 function acc2(a,o){var r={v:a.v,n:a.n,b:a.b,mrz:a.mrz,weak:a.weak};['v','n','b'].forEach(function(k){if(o[k]&&(!r[k]||o.mrz||(k!=='b'&&r.weak&&!o.weak))){r[k]=o[k];if(k==='n')r.weak=!!o.weak}});if(o.mrz)r.mrz=true;return r}
-var lastTxt='';
+var lastTxt='',cset=[],focusEl=null;
+$('cv').onfocus=function(){focusEl=this};$('cn').onfocus=function(){focusEl=this};
+function addC(a){(a||[]).forEach(function(w){if(cset.indexOf(w)<0)cset.push(w)})}
+function renderChips(show){var d=$('chips');if(!show||!cset.length){d.innerHTML='';return}
+d.innerHTML='<div class="card"><small style="color:var(--mu)">Erkannte W\u00f6rter \u2013 Feld antippen, dann Wort w\u00e4hlen:</small><div>'+cset.slice(0,12).map(function(w,i){return '<button class="chip" onclick="useChip('+i+')">'+esc(w)+'</button>'}).join('')+'</div></div>'}
+function useChip(i){var w=cap(cset[i]),f=focusEl||($('cn').value?$('cv'):$('cn'));f.value=w}
 async function getWorker(){if(worker)return worker;if(typeof Tesseract==='undefined')return null;
 try{worker=await Promise.race([Tesseract.createWorker('deu'),new Promise(function(_,rj){setTimeout(rj,30000)})])}catch(e){worker=null}return worker}
 async function readFrame(c){
-var t1=(await worker.recognize(c)).data.text;lastTxt=t1;var o=parse(t1);
-if(!(o.n&&o.b&&o.mrz)){try{await worker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<'});var t2=(await worker.recognize(c)).data.text;lastTxt+='\n--- MRZ ---\n'+t2;var o2=parse(t2);o=acc2(o,o2)}catch(e){}try{await worker.setParameters({tessedit_char_whitelist:''})}catch(e){}}
+var t1=(await worker.recognize(c)).data.text;lastTxt=t1;var o=parse(t1);addC(o.cands);
+if(!(o.n&&o.b&&o.mrz)){try{await worker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<'});var t2=(await worker.recognize(c)).data.text;lastTxt+='\n--- MRZ ---\n'+t2;var o2=parse(t2);addC(o2.cands);o=acc2(o,o2)}catch(e){}try{await worker.setParameters({tessedit_char_whitelist:''})}catch(e){}}
 return o}
 function snap(v){var s=Math.min(1,2000/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=v.videoWidth*s;c.height=v.videoHeight*s;c.getContext('2d').drawImage(v,0,0,c.width,c.height);enh(c);return c}
 function thumb(v){var t=document.createElement('canvas'),k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));t.width=v.videoWidth*k;t.height=v.videoHeight*k;t.getContext('2d').drawImage(v,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.75)}
 function setDone(t){$('sc').className='scan done';$('sct').textContent='Ausweis gescannt \u2713';$('scs').textContent=t;$('fields').className='card';$('out').innerHTML=''}
-function fill(o){$('dbgt').textContent=lastTxt;if(o.v)$('cv').value=cap(o.v);if(o.n)$('cn').value=cap(o.n);if(o.b)$('cb').value=o.b;
+function fill(o){$('dbgt').textContent=lastTxt;renderChips(!(o.n&&o.b&&!o.weak));if(o.v)$('cv').value=cap(o.v);if(o.n)$('cn').value=cap(o.n);if(o.b)$('cb').value=o.b;
 if(o.n&&o.b&&!o.weak){$('scs').textContent='Automatisch gelesen \u2713';check()}else if(o.n&&o.b)$('scs').textContent='Bitte Namen kontrollieren, dann Person pr\u00fcfen tippen';else $('scs').textContent='Nicht alles erkannt \u2013 bitte erg\u00e4nzen'}
 $('sc').onclick=function(e){if(e&&e.target&&e.target.id==='cf')return;if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)startCam();else $('cf').click()};
 function stopCam(){clearInterval(tick);tick=null;if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('vid').srcObject=null;$('cam').className=''}
 async function startCam(){
 try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){$('cf').click();return}
-$('vid').srcObject=stream;$('cam').className='on';last='';acc={v:'',n:'',b:'',mrz:false};ticks=0;
+$('vid').srcObject=stream;$('cam').className='on';last='';acc={v:'',n:'',b:'',mrz:false};ticks=0;cset=[];renderChips(false);
 $('camt').textContent='Texterkennung wird geladen \u2026 (erstes Mal etwas l\u00e4nger)';
 await getWorker();
 if(!$('cam').classList.contains('on'))return;
@@ -167,14 +181,14 @@ if(acc.n&&acc.b&&(!acc.weak||ticks>6)){var key=norm(acc.n)+acc.b;if(key===last)f
 else $('camt').textContent=ticks>8?'Nicht vollst\u00e4ndig erkannt \u2013 Ausl\u00f6ser tippen, Rest erg\u00e4nzen':'Ausweis in den Rahmen halten, gutes Licht, nicht wackeln'
 }catch(e){}
 busy=false}
-function finish(o){var v=$('vid');scan=thumb(v);stopCam();$('pv').src=scan;setDone('Automatisch gelesen \u2013 zum erneuten Scannen tippen');if(o.v)$('cv').value=cap(o.v);$('cn').value=cap(o.n);$('cb').value=o.b;$('dbgt').textContent=lastTxt;if(o.weak)$('scs').textContent='Bitte Namen kontrollieren, dann Person pr\u00fcfen tippen';else check()}
+function finish(o){var v=$('vid');scan=thumb(v);stopCam();$('pv').src=scan;setDone('Automatisch gelesen \u2013 zum erneuten Scannen tippen');if(o.v)$('cv').value=cap(o.v);$('cn').value=cap(o.n);$('cb').value=o.b;$('dbgt').textContent=lastTxt;renderChips(!!o.weak);if(o.weak)$('scs').textContent='Bitte Namen kontrollieren, dann Person pr\u00fcfen tippen';else check()}
 async function shot(){var v=$('vid');if(!v.videoWidth)return;var c=snap(v);scan=thumb(v);stopCam();$('pv').src=scan;
 if(!worker){setDone('Ausweis erfasst \u2013 bitte Daten eingeben');return}
 setDone('Ausweis wird gelesen \u2026');
 try{fill(acc2(acc,await readFrame(c)))}catch(e){$('scs').textContent='Bitte Daten eingeben'}}
 async function ocr(f){var fail='Automatisches Lesen nicht m\u00f6glich \u2013 bitte Daten eingeben';
 $('scs').textContent='Ausweis wird gelesen \u2026';
-var w=await getWorker();if(!w){$('scs').textContent=fail;return}
+cset=[];renderChips(false);var w=await getWorker();if(!w){$('scs').textContent=fail;return}
 big(f,async function(c){try{fill(await readFrame(c))}catch(e){$('scs').textContent=fail}})}
 $('cf').onchange=function(){var f=this.files[0];if(!f)return;shrink(f,function(u){scan=u;$('pv').src=u;$('sc').className='scan done';$('sct').textContent='Ausweis gescannt ✓';$('scs').textContent='Zum erneuten Scannen auf die Kamera tippen';$('go').textContent='Neu scannen';$('fields').className='card';$('out').innerHTML='';ocr(f)})};
 function check(){setTimeout(function(){$('out').scrollIntoView({behavior:'smooth',block:'start'})},80);
