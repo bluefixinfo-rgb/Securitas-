@@ -45,9 +45,12 @@ input{-webkit-user-select:text;user-select:text}
 #cam{display:none;position:fixed;inset:0;z-index:100;background:#000;flex-direction:column}
 #cam.on{display:flex}
 #cam video{flex:1;width:100%;min-height:0;object-fit:cover}
-.frame{position:absolute;left:7%;right:7%;top:50%;transform:translateY(-50%);aspect-ratio:1.586;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55);pointer-events:none}
+.frame{position:absolute;left:7%;right:7%;top:50%;transform:translateY(-50%);aspect-ratio:1.586;border:2px solid rgba(255,255,255,.3);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55);pointer-events:none}
 .frame::after{content:"";position:absolute;left:4%;right:4%;height:3px;background:#2f6bff;box-shadow:0 0 12px #2f6bff;animation:ln 2s ease-in-out infinite}
 @keyframes ln{0%,100%{top:6%}50%{top:92%}}
+.frame::before{content:"";position:absolute;inset:-3px;background:linear-gradient(#fff,#fff) 0 0/38px 5px no-repeat,linear-gradient(#fff,#fff) 0 0/5px 38px no-repeat,linear-gradient(#fff,#fff) 100% 0/38px 5px no-repeat,linear-gradient(#fff,#fff) 100% 0/5px 38px no-repeat,linear-gradient(#fff,#fff) 0 100%/38px 5px no-repeat,linear-gradient(#fff,#fff) 0 100%/5px 38px no-repeat,linear-gradient(#fff,#fff) 100% 100%/38px 5px no-repeat,linear-gradient(#fff,#fff) 100% 100%/5px 38px no-repeat}
+#cam button.x{left:24px;transform:none;bottom:calc(52px + env(safe-area-inset-bottom,0px));padding:10px 16px;background:rgba(0,0,0,.55);color:#fff;font-size:14px}
+#cam button.shot{width:78px;height:78px;padding:0;border-radius:50%;border:5px solid rgba(255,255,255,.55);background:#fff;background-clip:padding-box;bottom:calc(34px + env(safe-area-inset-bottom,0px))}
 #camt{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 18px);text-align:center;color:#fff;font-weight:700;padding:0 20px;text-shadow:0 1px 6px #000}
 #cam button{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(30px + env(safe-area-inset-bottom,0px));padding:14px 28px;border:0;border-radius:16px;background:#fff;color:#0a3ea8;font-weight:800;font-size:16px}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,107,255,.55)}70%{box-shadow:0 0 0 16px rgba(47,107,255,0)}100%{box-shadow:0 0 0 0 rgba(47,107,255,0)}}
@@ -85,7 +88,7 @@ input[type=file].f{padding:10px;border-radius:14px;background:var(--in);width:10
 <button class="btn" onclick="add()">Eintragen</button><div id="am" style="color:var(--red);margin-top:8px"></div></div>
 <input id="sq" placeholder="Liste durchsuchen…" oninput="render()" style="margin-bottom:14px;box-shadow:var(--sh);background:var(--card)"><div class="card" id="lst"></div></section>
 </main>
-<div id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div id="camt"></div><button onclick="stopCam()">Abbrechen</button></div>
+<div id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div id="camt"></div><button class="x" onclick="stopCam()">Abbrechen</button><button class="shot" onclick="shot()" aria-label="Aufnehmen"></button></div>
 <div class="foot">SECURITAS</div>
 <div class="bar"><button id="t1" class="on" onclick="tab(1)">Prüfen</button><button id="t2" onclick="tab(2)">Liste (<span id="cnt">0</span>)</button></div>
 <script>
@@ -118,14 +121,14 @@ else if(/(^|\s)(nach|familien)?name|surname/i.test(l)){if(!o.n&&nx.length>1)o.n=
 if(!o.b){var ds=[],re=/(\d{2})[.\s\/](\d{2})[.\s\/](\d{4})/g,m;while((m=re.exec(T))){var y=+m[3];if(y>=1900&&y<=2026&&+m[2]<=12&&+m[1]<=31)ds.push(m[3]+'-'+m[2]+'-'+m[1])}ds.sort();if(ds.length)o.b=ds[0]}
 return o}
 var stream=null,worker=null,busy=false,tick=null,last='';
-$('sc').onclick=function(e){if(e&&e.target&&e.target.id==='cf')return;if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&typeof Tesseract!=='undefined')startCam();else $('cf').click()};
+$('sc').onclick=function(e){if(e&&e.target&&e.target.id==='cf')return;if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)startCam();else $('cf').click()};
 function stopCam(){clearInterval(tick);tick=null;if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('vid').srcObject=null;$('cam').className=''}
 async function startCam(){
 try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){$('cf').click();return}
 $('vid').srcObject=stream;$('cam').className='on';last='';
-if(!worker){$('camt').textContent='Texterkennung wird geladen …';
+if(!worker&&typeof Tesseract!=='undefined'){$('camt').textContent='Texterkennung wird geladen …';
 try{worker=await Promise.race([Tesseract.createWorker('deu'),new Promise(function(_,rj){setTimeout(rj,25000)})])}catch(e){worker=null}}
-if(!worker){stopCam();$('cf').click();return}
+if(!worker){$('camt').textContent='Ausweis in den Rahmen halten und Auslöser tippen';return}
 $('camt').textContent='Ausweis in den Rahmen halten (Rückseite am besten)';
 if(!$('cam').classList.contains('on'))return;
 tick=setInterval(grab,1400)}
@@ -142,6 +145,12 @@ function finish(o){
 var v=$('vid'),t=document.createElement('canvas'),s=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));t.width=v.videoWidth*s;t.height=v.videoHeight*s;t.getContext('2d').drawImage(v,0,0,t.width,t.height);
 scan=t.toDataURL('image/jpeg',.75);stopCam();$('pv').src=scan;$('sc').className='scan done';$('sct').textContent='Ausweis gescannt ✓';$('scs').textContent='Automatisch gelesen – zum erneuten Scannen tippen';$('fields').className='card';
 if(o.v)$('cv').value=cap(o.v);$('cn').value=cap(o.n);$('cb').value=o.b;check()}
+function shot(){var v=$('vid');if(!v.videoWidth)return;
+var s=Math.min(1,1800/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=v.videoWidth*s;c.height=v.videoHeight*s;var x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(v,0,0,c.width,c.height);
+var t=document.createElement('canvas'),k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));t.width=v.videoWidth*k;t.height=v.videoHeight*k;t.getContext('2d').drawImage(v,0,0,t.width,t.height);
+scan=t.toDataURL('image/jpeg',.75);stopCam();$('pv').src=scan;$('sc').className='scan done';$('sct').textContent='Ausweis gescannt ✓';$('fields').className='card';$('out').innerHTML='';
+if(worker){$('scs').textContent='Ausweis wird gelesen …';worker.recognize(c).then(function(r){var o=parse(r.data.text);if(o.v)$('cv').value=cap(o.v);if(o.n)$('cn').value=cap(o.n);if(o.b)$('cb').value=o.b;if(o.n&&o.b){$('scs').textContent='Automatisch gelesen ✓';check()}else $('scs').textContent='Nicht alles erkannt – bitte ergänzen'}).catch(function(){$('scs').textContent='Bitte Daten eingeben'})}
+else $('scs').textContent='Ausweis erfasst – bitte Daten eingeben'}
 function ocr(f){
 var fail='Automatisches Lesen nicht m\u00f6glich \u2013 bitte Daten eingeben';
 if(typeof Tesseract==='undefined'){$('scs').textContent=fail;return}
