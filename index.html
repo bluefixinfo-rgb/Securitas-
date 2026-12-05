@@ -227,23 +227,25 @@ function toks(s){return (s||'').split(/[\s\-]+/).map(norm).filter(Boolean)}
 function nameSc(v,n,pv,pn){var A=toks(v+' '+n),B=toks(pv+' '+pn);if(!A.length||!B.length)return 0;
 var cov=function(X,Y){var t=0;X.forEach(function(x){var m=0;Y.forEach(function(y){var q=sim(x,y);if(q>m)m=q});t+=m});return t/X.length};
 return A.length<B.length?cov(A,B):B.length<A.length?cov(B,A):(cov(A,B)+cov(B,A))/2}
+function tokMax(v,n,pv,pn){var f=function(x){return x.length>=3},A=toks(v+' '+n).filter(f),B=toks(pv+' '+pn).filter(f),m=0;A.forEach(function(x){B.forEach(function(y){var q=sim(x,y);if(q>m)m=q})});return m}
 function nearB(a,c){if(!a||!c)return false;if(a===c)return true;var x=a.split('-'),y=c.split('-');if(x[0]===y[0]&&x[1]===y[2]&&x[2]===y[1])return true;return lev(a.replace(/-/g,''),c.replace(/-/g,''))<=1}
 function check(){setTimeout(function(){$('out').scrollIntoView({behavior:'smooth',block:'start'})},80);
 var v=$('cv').value.trim(),n=$('cn').value.trim(),b=$('cb').value;
 if(!scan){$('out').innerHTML='<div class="res o"><h2>Scan erforderlich</h2>Bitte zuerst den Ausweis scannen.</div>';return}
 if(!n||!b){$('out').innerHTML='<div class="res o"><h2>Angaben fehlen</h2>Bitte Nachname und Geburtsdatum vom Ausweis eingeben.</div>';return}
 var hits=[],pos=[];
-L.forEach(function(p){var sc=nameSc(v,n,p.v,p.n),same=(b==p.b);
-if(same&&sc>=.8)hits.push(p);
-else if(same&&sc>=.5)pos.push(p);
-else if(sc>=.85&&nearB(b,p.b))pos.push(p);
-else if(sc>=.97)pos.push(p)});
+L.forEach(function(p){var sc=nameSc(v,n,p.v,p.n),tm=tokMax(v,n,p.v,p.n),same=(b==p.b),near=nearB(b,p.b),why=[];
+if(same&&sc>=.8){hits.push(p);return}
+if(same)why.push('gleiches Geburtsdatum');else if(near)why.push('fast gleiches Geburtsdatum');
+if(sc>=.6||tm>=.65)why.push(sc>=.85?'Name sehr \u00e4hnlich':'Name \u00e4hnlich');
+if(why.length)pos.push(Object.assign({},p,{why:why.join(' \u00b7 '),rk:sc+tm*.5+(same?1:near?.4:0)}))});
+pos.sort(function(x,y){return y.rk-x.rk});
 var h='';
 if(hits.length){h='<div class="res r"><h2>HAUSVERBOT</h2>Treffer in der Liste. Zutritt verweigern.</div>'+cards(hits)}
 else if(pos.length){h='<div class="res o"><h2>⚠ Möglicher Treffer</h2>Ähnliche Person gefunden – bitte Ausweis/Foto genau vergleichen.</div>'+cards(pos)}
 else h='<div class="res g"><h2>✓ Kein Hausverbot</h2>Keine Übereinstimmung in der Liste.</div>';
 $('out').innerHTML=h}
-function cards(a){return '<div class="card" style="margin-top:12px">'+a.map(function(p){return '<div class="row">'+(p.f?'<img src="'+p.f+'">':'<div class="ph"></div>')+'<div><b>'+esc(p.v)+' '+esc(p.n)+'</b><small>geb. '+de(p.b)+'</small><small>'+esc(p.g||'')+'</small></div></div>'}).join('')+'</div>'}
+function cards(a){return '<div class="card" style="margin-top:12px">'+a.map(function(p){return '<div class="row">'+(p.f?'<img src="'+p.f+'">':'<div class="ph"></div>')+'<div><b>'+esc(p.v)+' '+esc(p.n)+'</b><small>geb. '+de(p.b)+'</small><small>'+esc(p.g||'')+'</small>'+(p.why?'<small style="color:var(--org)">'+esc(p.why)+'</small>':'')+'</div></div>'}).join('')+'</div>'}
 function resetC(){['cv','cn','cb','cf'].forEach(function(i){$(i).value=''});scan='';$('pv').removeAttribute('src');$('sc').className='scan';$('sct').textContent='Ausweis scannen';$('scs').textContent='Pflicht – Vorderseite fotografieren';$('go').textContent='📷 Jetzt scannen';$('fields').className='card lock';$('out').innerHTML=''}
 function add(){
 var v=$('av').value.trim(),n=$('an').value.trim(),b=$('ab').value,g=$('ag').value.trim(),f=$('af').files[0];
