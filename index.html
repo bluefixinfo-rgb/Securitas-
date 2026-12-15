@@ -76,18 +76,15 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 .bar button{flex:1;border:0;background:none;padding:12px;border-radius:18px;font-weight:700;font-size:15px;color:var(--mu)}
 .bar button.on{background:linear-gradient(135deg,#0a3ea8,#2f6bff);color:#fff}
 
+
 .lh{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 4px}.lh h2{margin:0;font-size:24px;letter-spacing:-.4px}.lh span{color:var(--mu);font-weight:700}
-.lt{font-size:13px;font-weight:800;color:var(--bl2);letter-spacing:.6px;margin:18px 6px 8px}
-.pc{background:var(--card);border-radius:22px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
-.pt{display:flex;gap:14px;align-items:center}.pt img,.pt .av{width:84px;height:84px;border-radius:20px;object-fit:cover;flex:none;background:var(--in)}
-.pt img{cursor:zoom-in}.pt .av{display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--bl2)}
-.pi{flex:1;min-width:0}.pi b{display:block;font-size:20px;line-height:1.2;word-break:break-word}.pi .pd{display:block;margin-top:4px;color:var(--mu);font-size:15px}
-.pg{margin-top:12px;padding:12px 14px;background:var(--in);border-radius:14px;font-size:15px;line-height:1.4}.pg span{display:block;font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--mu);font-weight:700;margin-bottom:2px}
-.pe{display:block;margin-top:10px;color:var(--mu);font-size:12px}
-.pa{display:flex;gap:10px;margin-top:12px}.pa button{flex:1;padding:13px}
-#big{position:fixed;inset:0;z-index:50;background:rgba(5,10,25,.92);display:flex;align-items:center;justify-content:center}#big img{max-width:94%;max-height:86%;border-radius:18px}
+.lt{font-size:13px;font-weight:800;color:var(--mu);letter-spacing:.5px;text-transform:uppercase;margin:18px 6px 8px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}.sum div{background:var(--card);border-radius:18px;padding:12px 8px;text-align:center;box-shadow:var(--sh)}.sum b{display:block;font-size:26px;line-height:1.1}.sum small{color:var(--mu);font-size:12px}
+.sc{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:22px;padding:16px;margin-bottom:10px;box-shadow:var(--sh)}
+.sc .pi{flex:1;min-width:0}.sc .pi b{display:block;font-size:20px;line-height:1.2;word-break:break-word}.sc .pd{display:block;margin-top:4px;color:var(--mu);font-size:12px}
+.sc .sr{flex:none;text-align:right}.sc .st{font-size:22px;font-weight:800;margin-bottom:6px}.sc .bd{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:700;font-size:13px;color:#fff}
 </style></head><body>
-<div class="hero"><h1>Hausverbot-Check</h1></div>
+<div class="hero"><h1 id="ttl">Hausverbot-Check</h1></div>
 <main>
 <section id="p1">
 <div class="scan" id="sc"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="7" y="9" width="10" height="6" rx="1"/></svg></div><div><b id="sct">Ausweis scannen</b><small id="scs"></small></div><span class="go" id="go">📷 Jetzt scannen</span><input type="file" accept="image/*" capture="environment" id="cf"></div>
@@ -98,15 +95,14 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 <div id="chips"></div>
 <details class="dbg hide"><summary></summary><pre id="dbgt"></pre></details>
 <div id="out"></div></section>
-<section id="p2" class="hide"><div class="lh"><h2>Hausverbot-Liste</h2><span id="cnt2"></span></div><button class="btn" id="addtog" onclick="togForm()">＋ Person eintragen</button><div class="card hide" id="aform" style="margin-top:14px"><b style="font-size:18px" id="atit">Person eintragen</b>
+<section id="p2" class="hide"><div class="card"><b style="font-size:18px" id="atit">Person eintragen</b>
 <label>Vorname</label><input id="av"><label>Nachname</label><input id="an"><label>Geburtsdatum</label><input id="ab" type="date">
 <label>Grund / Objekt (optional)</label><input id="ag"><label>Foto (optional)</label><input type="file" accept="image/*" id="af" class="f">
 <button class="btn" id="abtn" onclick="add()">Eintragen</button><button class="btn sec hide" id="acan" onclick="cancelEdit()">Abbrechen</button><div id="am" style="color:var(--red);margin-top:8px"></div></div>
-<input id="sq" placeholder="Liste durchsuchen…" oninput="render()" style="margin-bottom:14px;box-shadow:var(--sh);background:var(--card)"><div id="lst"></div><div class="card"><b>Sicherung</b><small style="display:block;color:var(--mu);margin:4px 0 12px">Die Liste liegt nur auf diesem Gerät. Speichere regelmäßig eine Sicherung, damit sie nicht verloren geht.</small><button class="btn" onclick="exportL()">Sicherung speichern</button><button class="btn sec" onclick="$('imp').click()">Sicherung laden</button><input type="file" accept=".json,application/json" id="imp" class="hide" onchange="importL(this)"><div id="im" style="margin-top:8px;color:var(--mu)"></div></div></section>
-<section id="p3" class="hide"><div class="card"><b style="font-size:18px">Scan-Protokoll</b><small style="display:block;color:var(--mu);margin-top:4px">Einträge werden nach 24 Stunden automatisch gelöscht.</small><div id="slog" style="margin-top:14px"></div></div></section>
+<input id="sq" placeholder="Liste durchsuchen…" oninput="render()" style="margin-bottom:14px;box-shadow:var(--sh);background:var(--card)"><div class="card" id="lst"></div><div class="card hide" id="bk"><b>Sicherung</b><small style="display:block;color:var(--mu);margin:4px 0 12px">Die Liste liegt nur auf diesem Gerät.</small><button class="btn" onclick="exportL()">Sicherung speichern</button><button class="btn sec" onclick="$('imp').click()">Sicherung laden</button><input type="file" accept=".json,application/json" id="imp" class="hide" onchange="importL(this)"><div id="im" style="margin-top:8px;color:var(--mu)"></div></div></section>
+<section id="p3" class="hide"><div class="lh"><h2>Scan-Protokoll</h2><span id="cnt4"></span></div><small style="display:block;color:var(--mu);margin:0 4px 14px">Einträge werden nach 24 Stunden automatisch gelöscht.</small><div class="sum" id="sum"></div><div id="slog"></div></section>
 </main>
 <div id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div id="camt"></div><button class="x" onclick="stopCam()">Abbrechen</button><button class="shot" onclick="shot()" aria-label="Aufnehmen"></button></div>
-<div id="big" class="hide" onclick="this.className='hide'"><img id="bigi" alt=""></div>
 <div class="bar"><button id="t1" class="on" onclick="tab(1)">Prüfen</button><button id="t2" onclick="tab(2)">Liste (<span id="cnt">0</span>)</button><button id="t3" onclick="tab(3)">Scans (<span id="cnt3">0</span>)</button></div>
 <script>
 var L=[],K='securitas_hv';
@@ -265,25 +261,14 @@ if(!v||!n||!b){$('am').textContent='Vorname, Nachname und Geburtsdatum sind Pfli
 function fin(u){if(editId){var q=L.filter(function(x){return x.id===editId})[0];if(q){q.v=v;q.n=n;q.b=b;q.g=g;if(u)q.f=u}}else L.push({id:Date.now(),v:v,n:n,b:b,g:g,f:u||''});save();['av','an','ab','ag','af'].forEach(function(i){$(i).value=''});$('am').textContent='';endEdit();render()}
 if(f)shrink(f,fin);else fin('')}
 var asking=null,editId=null;
-function togForm(){$('aform').className='card';$('addtog').className='btn hide'}
-function big(u){$('bigi').src=u;$('big').className=''}
-function age(b){if(!b)return '';var d=new Date(b),n=new Date(),a=n.getFullYear()-d.getFullYear();if(n.getMonth()<d.getMonth()||(n.getMonth()==d.getMonth()&&n.getDate()<d.getDate()))a--;return a>=0&&a<130?' · '+a+' Jahre':''}
-function endEdit(){editId=null;$('aform').className='card hide';$('addtog').className='btn';$('abtn').textContent='Eintragen';$('atit').textContent='Person eintragen';$('acan').className='btn sec hide'}
+function endEdit(){editId=null;$('abtn').textContent='Eintragen';$('atit').textContent='Person eintragen';$('acan').className='btn sec hide'}
 function cancelEdit(){['av','an','ab','ag','af'].forEach(function(i){$(i).value=''});$('am').textContent='';endEdit()}
-function edit(id){var p=L.filter(function(x){return x.id===id})[0];if(!p)return;editId=id;$('aform').className='card';$('addtog').className='btn hide';$('av').value=p.v;$('an').value=p.n;$('ab').value=p.b;$('ag').value=p.g||'';$('af').value='';$('abtn').textContent='Speichern';$('atit').textContent='Eintrag bearbeiten';$('acan').className='btn sec';asking=null;window.scrollTo({top:0,behavior:'smooth'})}
+function edit(id){var p=L.filter(function(x){return x.id===id})[0];if(!p)return;editId=id;$('av').value=p.v;$('an').value=p.n;$('ab').value=p.b;$('ag').value=p.g||'';$('af').value='';$('abtn').textContent='Speichern';$('atit').textContent='Eintrag bearbeiten';$('acan').className='btn sec';asking=null;window.scrollTo({top:0,behavior:'smooth'})}
 function del(id){if(asking!==id){asking=id;render();return}L=L.filter(function(p){return p.id!==id});asking=null;save();render()}
 function render(){
-$('cnt').textContent=L.length;$('cnt2').textContent=L.length+(L.length==1?' Person':' Personen');var q=norm($('sq').value);
-var a=L.filter(function(p){return !q||norm(p.v+p.n).indexOf(q)>=0}).sort(function(x,y){return x.n.localeCompare(y.n,'de')||x.v.localeCompare(y.v,'de')});
-if(!a.length){$('lst').innerHTML='<div class="card"><small style="color:var(--mu)">'+(L.length?'Keine Person gefunden.':'Noch keine Einträge. Tippe oben auf „Person eintragen“.')+'</small></div>';return}
-var h='',cur='';
-a.forEach(function(p){var l=(norm(p.n)[0]||'#').toUpperCase();if(l!==cur){cur=l;h+='<div class="lt">'+l+'</div>'}
-var ini=((p.v||'?')[0]+(p.n||'?')[0]).toUpperCase(),ad=p.id>1e12?new Date(p.id).toLocaleDateString('de-DE'):'';
-h+='<div class="pc"><div class="pt">'+(p.f?'<img src="'+p.f+'" onclick="big(this.src)">':'<div class="av">'+esc(ini)+'</div>')+'<div class="pi"><b>'+esc(p.v)+' '+esc(p.n)+'</b><span class="pd">geb. '+de(p.b)+age(p.b)+'</span></div></div>'
-+(p.g?'<div class="pg"><span>Grund / Objekt</span>'+esc(p.g)+'</div>':'')
-+(ad?'<small class="pe">Eingetragen am '+ad+'</small>':'')
-+'<div class="pa"><button class="del" style="color:var(--bl2)" onclick="edit('+p.id+')">Bearbeiten</button><button class="del'+(asking===p.id?' ask':'')+'" onclick="del('+p.id+')">'+(asking===p.id?'Sicher?':'Löschen')+'</button></div></div>'});
-$('lst').innerHTML=h}
+$('cnt').textContent=L.length;var q=norm($('sq').value);
+var a=L.filter(function(p){return !q||norm(p.v+p.n).indexOf(q)>=0}).sort(function(x,y){return x.n.localeCompare(y.n)});
+$('lst').innerHTML=a.length?a.map(function(p){return '<div class="row">'+(p.f?'<img src="'+p.f+'">':'<div class="ph"></div>')+'<div><b>'+esc(p.v)+' '+esc(p.n)+'</b><small>geb. '+de(p.b)+'</small><small>'+esc(p.g||'')+'</small></div><div style="flex:none;display:flex;flex-direction:column;gap:6px"><button class="del" style="color:var(--bl2)" onclick="edit('+p.id+')">Bearbeiten</button><button class="del'+(asking===p.id?' ask':'')+'" onclick="del('+p.id+')">'+(asking===p.id?'Sicher?':'Löschen')+'</button></div></div>'}).join(''):'<small style="color:var(--mu)">Noch keine Einträge.</small>'}
 render();
 
 var LK='securitas_hv_log',LG=[],lastLog='',DAY=864e5;
@@ -292,16 +277,21 @@ function purgeLog(){var n=Date.now(),a=LG.length;LG=LG.filter(function(e){return
 function saveLog(){try{localStorage.setItem(LK,JSON.stringify(LG))}catch(e){}}
 function logScan(v,n,b,r){var key=v+'|'+n+'|'+b;if(key===lastLog)return;lastLog=key;LG.push({v:v,n:n,t:Date.now(),r:r});saveLog();purgeLog()}
 function kw(d){var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),w=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-w);var y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
-function renderLog(){purgeLog();var a=LG.slice().sort(function(x,y){return y.t-x.t}),h='',cur='';
-if(!a.length){$('slog').innerHTML='<small style="color:var(--mu)">Noch keine Scans in den letzten 24 Stunden.</small>';return}
+function renderLog(){purgeLog();var a=LG.slice().sort(function(x,y){return y.t-x.t}),h='',cur='',now=Date.now(),c={r:0,o:0,g:0};
+a.forEach(function(e){c[e.r]=(c[e.r]||0)+1});
+$('cnt4').textContent=a.length+(a.length==1?' Scan':' Scans');
+$('sum').innerHTML=a.length?'<div><b>'+a.length+'</b><small>Gesamt</small></div><div><b style="color:var(--red)">'+c.r+'</b><small>Hausverbot</small></div><div><b style="color:var(--org)">'+c.o+'</b><small>Möglich</small></div>':'';
+if(!a.length){$('slog').innerHTML='<div class="card"><small style="color:var(--mu)">Noch keine Scans in den letzten 24 Stunden.</small></div>';return}
 a.forEach(function(e){var d=new Date(e.t),dk=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();
-if(dk!==cur){cur=dk;h+='<div style="font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--mu);font-weight:700;margin:16px 0 4px">'+d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})+' · KW '+kw(d)+'</div>'}
-var c=e.r=='r'?'var(--red)':e.r=='o'?'var(--org)':'var(--grn)',l=e.r=='r'?'Hausverbot':e.r=='o'?'Möglicher Treffer':'Kein Hausverbot';
-h+='<div class="row"><div><b>'+esc(e.v)+' '+esc(e.n)+'</b><small>'+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr</small></div><span style="flex:none;color:'+c+';font-weight:700;font-size:13px">'+l+'</span></div>'});
+if(dk!==cur){cur=dk;h+='<div class="lt">'+d.toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})+' · KW '+kw(d)+'</div>'}
+var bg=e.r=='r'?'var(--red)':e.r=='o'?'var(--org)':'var(--grn)',l=e.r=='r'?'Hausverbot':e.r=='o'?'Möglicher Treffer':'Kein Hausverbot',rem=DAY-(now-e.t),rh=Math.floor(rem/36e5),rm=Math.floor(rem%36e5/6e4);
+h+='<div class="sc"'+(e.r=='g'?'':' style="box-shadow:inset 0 0 0 2px '+bg+',var(--sh)"')+'><div class="pi"><b>'+esc(e.v)+' '+esc(e.n)+'</b><span class="pd">wird in '+rh+' Std. '+rm+' Min. gelöscht</span></div><div class="sr"><div class="st">'+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr</div><span class="bd" style="background:'+bg+'">'+l+'</span></div></div>'});
 $('slog').innerHTML=h}
 purgeLog();setInterval(function(){purgeLog();if(!$('p3').classList.contains('hide'))renderLog()},60000);
 
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+
 function exportL(){var f=new File([JSON.stringify(L)],'hausverbot-liste.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Hausverbot-Liste'}).catch(function(){})}else{var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}}
 function importL(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;var add=0,seen={};L.forEach(function(p){seen[norm(p.v)+norm(p.n)+p.b]=1});a.forEach(function(p,i){if(!p||!p.n||!p.b)return;var k=norm(p.v)+norm(p.n)+p.b;if(seen[k])return;seen[k]=1;L.push({id:Date.now()+i,v:p.v||'',n:p.n,b:p.b,g:p.g||'',f:p.f||''});add++});save();render();$('im').textContent=add+' Einträge geladen.'}catch(e){$('im').textContent='Datei konnte nicht gelesen werden.'}inp.value=''};r.readAsText(f)}
-try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+var tp=[];$('ttl').addEventListener('click',function(){var n=Date.now();tp=tp.filter(function(t){return n-t<3000});tp.push(n);if(tp.length>=5){tp=[];var b=$('bk'),show=b.className.indexOf('hide')>=0;b.className=show?'card':'card hide';if(show){tab(2);b.scrollIntoView({behavior:'smooth',block:'center'})}}});
 </script></body></html>
