@@ -83,6 +83,10 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 .sc{-webkit-user-select:none;user-select:none;touch-action:manipulation;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:7px;box-shadow:var(--sh)}
 .sc .pi{flex:1;min-width:0}.sc .pi b{display:block;font-size:15px;line-height:1.2;word-break:break-word}.sc .pd{display:block;margin-top:2px;color:var(--mu);font-size:11px}
 .sc .sr{flex:none;text-align:right}.sc .st{font-size:15px;font-weight:800;margin-bottom:4px}.sc .bd{display:inline-block;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;color:#fff}
+
+#dlg{position:fixed;inset:0;z-index:60;background:rgba(5,10,25,.6);display:flex;align-items:center;justify-content:center;padding:24px}#dlg.hide{display:none}
+.dbox{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:360px;box-shadow:0 20px 50px rgba(0,0,0,.4)}.dbox b{display:block;font-size:20px}.dbox p{color:var(--mu);margin:8px 0 0;font-size:15px;line-height:1.4}
+.dbt{display:flex;gap:10px;margin-top:18px}.dbt .btn{margin-top:0;padding:14px}.btn.red{background:linear-gradient(135deg,#c20f33,#ff3b5c);box-shadow:0 6px 16px rgba(229,23,63,.35)}
 </style></head><body>
 <div class="hero"><h1 id="ttl">Hausverbot-Check</h1></div>
 <main>
@@ -103,6 +107,7 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 <section id="p3" class="hide"><div class="card" style="padding:14px 16px;margin-bottom:4px"><div class="lh" style="margin:0"><h2 id="stt">Scan-Protokoll</h2></div><small style="display:block;color:var(--mu);font-size:12px;margin-top:4px">Einträge werden nach 24 Stunden automatisch gelöscht.</small></div><div id="slog"></div></section>
 </main>
 <div id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div id="camt"></div><button class="x" onclick="stopCam()">Abbrechen</button><button class="shot" onclick="shot()" aria-label="Aufnehmen"></button></div>
+<div id="dlg" class="hide"><div class="dbox"><b id="dt"></b><p id="dm"></p><div class="dbt"><button class="btn sec" id="dno">Abbrechen</button><button class="btn red" id="dyes">Löschen</button></div></div></div>
 <div class="bar"><button id="t1" class="on" onclick="tab(1)">Prüfen</button><button id="t2" onclick="tab(2)">Liste (<span id="cnt">0</span>)</button><button id="t3" onclick="tab(3)">Scans (<span id="cnt3">0</span>)</button></div>
 <script>
 var L=[],K='securitas_hv';
@@ -293,5 +298,8 @@ function importL(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.o
 var tp=[];$('t2').addEventListener('click',function(){var n=Date.now();tp=tp.filter(function(t){return n-t<3000});tp.push(n);if(tp.length>=5){tp=[];var b=$('bk'),show=b.className.indexOf('hide')>=0;b.className=show?'card':'card hide';if(show)b.scrollIntoView({behavior:'smooth',block:'center'})}});
 
 var tapT={};
-$('slog').addEventListener('click',function(ev){var c=ev.target.closest&&ev.target.closest('.sc');if(!c)return;var t=c.getAttribute('data-t'),n=Date.now(),a=(tapT[t]||[]).filter(function(x){return n-x<3000});a.push(n);tapT[t]=a;if(a.length>=5){delete tapT[t];var en=LG.filter(function(e){return String(e.t)===t})[0];if(en&&confirm('Scan von '+en.v+' '+en.n+' wirklich löschen?')){LG=LG.filter(function(e){return String(e.t)!==t});saveLog();renderLog()}}});
+$('slog').addEventListener('click',function(ev){var c=ev.target.closest&&ev.target.closest('.sc');if(!c)return;var t=c.getAttribute('data-t'),n=Date.now(),a=(tapT[t]||[]).filter(function(x){return n-x<3000});a.push(n);tapT[t]=a;if(a.length>=5){delete tapT[t];var en=LG.filter(function(e){return String(e.t)===t})[0];if(en)ask('Scan löschen?','Scan von '+en.v+' '+en.n+' ('+new Date(en.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr) wirklich löschen?',function(){LG=LG.filter(function(e){return String(e.t)!==t});saveLog();renderLog()})}});
+
+function ask(t,m,yes){$('dt').textContent=t;$('dm').textContent=m;$('dlg').className='';$('dyes').onclick=function(){$('dlg').className='hide';yes()};$('dno').onclick=function(){$('dlg').className='hide'}}
+$('dlg').addEventListener('click',function(e){if(e.target===this)this.className='hide'});
 </script></body></html>
