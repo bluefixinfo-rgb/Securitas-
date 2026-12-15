@@ -111,7 +111,7 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 <section id="p3" class="hide"><div class="card" style="padding:14px 16px;margin-bottom:4px"><div class="lh" style="margin:0"><h2 id="stt">Scan-Protokoll</h2></div><small style="display:block;color:var(--mu);font-size:12px;margin-top:4px">Einträge werden nach 24 Stunden automatisch gelöscht.</small></div><div id="slog"></div></section>
 </main>
 <div id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div id="camt"></div><button class="x" onclick="stopCam()">Abbrechen</button><button class="shot" onclick="shot()" aria-label="Aufnehmen"></button></div>
-<div id="lk" class="hide"><div class="dbox"><div class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><b>App gesperrt</b><p>Die App ist gerade nicht verfügbar.</p><div class="nx" id="lkn"></div><small>Geöffnet: Mo–Fr 09:00–17:00 und 22:00–06:00 Uhr, Sa + So rund um die Uhr.</small></div></div>
+<div id="lk" class="hide"><div class="dbox"><div class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><b>App gesperrt</b><div class="nx" id="lkn"></div><small>Geöffnet: Mo–Fr 09:00–17:00 und 22:00–06:00 Uhr, Sa + So rund um die Uhr.</small></div></div>
 <div id="dlg" class="hide"><div class="dbox"><b id="dt"></b><p id="dm"></p><div class="dbt"><button class="btn sec" id="dno">Abbrechen</button><button class="btn red" id="dyes">Löschen</button></div></div></div>
 <div class="bar"><button id="t1" class="on" onclick="tab(1)">Prüfen</button><button id="t2" onclick="tab(2)">Liste (<span id="cnt">0</span>)</button><button id="t3" onclick="tab(3)">Scans (<span id="cnt3">0</span>)</button></div>
 <script>
@@ -308,9 +308,34 @@ $('slog').addEventListener('click',function(ev){var c=ev.target.closest&&ev.targ
 function ask(t,m,yes){$('dt').textContent=t;$('dm').textContent=m;$('dlg').className='';$('dyes').onclick=function(){$('dlg').className='hide';yes()};$('dno').onclick=function(){$('dlg').className='hide'}}
 $('dlg').addEventListener('click',function(e){if(e.target===this)this.className='hide'});
 
-var OPEN=[[0,360],[540,1020],[1320,1440]];
-function isOpen(d){var w=d.getDay();if(w==0||w==6)return true;var m=d.getHours()*60+d.getMinutes();return OPEN.some(function(r){return m>=r[0]&&m<r[1]})}
-function nextOpen(d){var t=new Date(d.getTime());t.setSeconds(0,0);for(var i=1;i<=8*1440;i++){var x=new Date(t.getTime()+i*6e4);if(isOpen(x))return x}return null}
-function lockCheck(){var n=new Date(),o=isOpen(n);$('lk').className=o?'hide':'';if(!o){var x=nextOpen(n),t=x?x.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'',day='';if(x){var a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),b=new Date(x.getFullYear(),x.getMonth(),x.getDate()),dd=Math.round((b-a)/864e5);day=dd==0?'heute':dd==1?'morgen':x.toLocaleDateString('de-DE',{weekday:'long'})}$('lkn').textContent='Wieder offen: '+day+' ab '+t}}
-lockCheck();setInterval(lockCheck,15000);document.addEventListener('visibilitychange',lockCheck);window.addEventListener('focus',lockCheck);
+var OPEN=[[0,360],[540,1020],[1320,1440]],TZ='Europe/Zurich';
+var ZF=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function zp(ms){var o={};ZF.formatToParts(new Date(ms)).forEach(function(p){o[p.type]=p.value});return o}
+function isOpen(ms){var p=zp(ms);if(p.weekday==='Sat'||p.weekday==='Sun')return true;var m=(+p.hour)*60+(+p.minute);return OPEN.some(function(r){return m>=r[0]&&m<r[1]})}
+function nextOpen(ms){var t=Math.floor(ms/6e4)*6e4;for(var i=1;i<=8*1440;i++){var x=t+i*6e4;if(isOpen(x))return x}return null}
+var tBase=0,tPerf=0,tDev=0,synced=false,syncing=false,failed=false,lastTry=-1e9;
+function nowZ(){return synced?tBase+(performance.now()-tPerf):null}
+function ft(url,opt,fn){var c=new AbortController(),to=setTimeout(function(){c.abort()},6000);opt=opt||{};opt.signal=c.signal;opt.cache='no-store';return fetch(url,opt).then(function(r){if(!r.ok)throw 0;return fn(r)}).finally(function(){clearTimeout(to)})}
+async function getUTC(){
+var src=[];
+if(/^https?:/.test(location.protocol))src.push(function(){return ft(location.href.split('#')[0],{method:'HEAD'},function(r){var d=Date.parse(r.headers.get('Date'));if(!d)throw 0;return d})});
+src.push(function(){return ft('https://worldtimeapi.org/api/timezone/Etc/UTC',{},function(r){return r.json().then(function(j){var d=j.unixtime?j.unixtime*1e3:Date.parse(j.utc_datetime);if(!d)throw 0;return d})})});
+src.push(function(){return ft('https://timeapi.io/api/Time/current/zone?timeZone=UTC',{},function(r){return r.json().then(function(j){var d=Date.parse(j.dateTime+'Z');if(!d)throw 0;return d})})});
+for(var i=0;i<src.length;i++){try{var d=await src[i]();if(d>1.7e12)return d}catch(e){}}
+return null}
+async function sync(){if(syncing)return;syncing=true;lastTry=performance.now();var t=await getUTC();syncing=false;
+if(t){tBase=t;tPerf=performance.now();tDev=Date.now();synced=true;failed=false}else{failed=true}lockCheck()}
+function tick(){var n=performance.now();
+if(synced&&(Math.abs((Date.now()-tDev)-(n-tPerf))>3000||n-tPerf>3e5))synced=false;
+if(!syncing&&n-lastTry>(synced?6e4:8e3))sync();
+lockCheck()}
+function lockCheck(){var t=nowZ();
+if(t===null){$('lk').className='';$('lkn').textContent=failed?'Keine Verbindung \u2013 Uhrzeit kann nicht geprüft werden':'Uhrzeit wird geprüft …';return}
+var o=isOpen(t);$('lk').className=o?'hide':'';
+if(!o){var x=nextOpen(t),tx='',day='';
+if(x){tx=new Date(x).toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'})+' Uhr';
+var a=zp(t),b=zp(x),dd=Math.round((Date.UTC(+b.year,+b.month-1,+b.day)-Date.UTC(+a.year,+a.month-1,+a.day))/864e5);
+day=dd==0?'heute':dd==1?'morgen':new Date(x).toLocaleDateString('de-DE',{timeZone:TZ,weekday:'long'})}
+$('lkn').textContent='Wieder offen: '+day+' ab '+tx}}
+lockCheck();tick();setInterval(tick,5000);document.addEventListener('visibilitychange',function(){synced=false;tick()});window.addEventListener('focus',function(){synced=false;tick()});
 </script></body></html>
