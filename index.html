@@ -77,12 +77,12 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 .bar button.on{background:linear-gradient(135deg,#0a3ea8,#2f6bff);color:#fff}
 
 
-.lh{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 4px}.lh h2{margin:0;font-size:24px;letter-spacing:-.4px}.lh span{color:var(--mu);font-weight:700}
-.lt{font-size:13px;font-weight:800;color:var(--mu);letter-spacing:.5px;text-transform:uppercase;margin:18px 6px 8px}
-.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}.sum div{background:var(--card);border-radius:18px;padding:12px 8px;text-align:center;box-shadow:var(--sh)}.sum b{display:block;font-size:26px;line-height:1.1}.sum small{color:var(--mu);font-size:12px}
-.sc{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:22px;padding:16px;margin-bottom:10px;box-shadow:var(--sh)}
-.sc .pi{flex:1;min-width:0}.sc .pi b{display:block;font-size:20px;line-height:1.2;word-break:break-word}.sc .pd{display:block;margin-top:4px;color:var(--mu);font-size:12px}
-.sc .sr{flex:none;text-align:right}.sc .st{font-size:22px;font-weight:800;margin-bottom:6px}.sc .bd{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:700;font-size:13px;color:#fff}
+
+.lh{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 2px}.lh h2{margin:0;font-size:20px;letter-spacing:-.3px}.lh span{color:var(--mu);font-weight:700;font-size:13px}
+.lt{font-size:11px;font-weight:800;color:var(--mu);letter-spacing:.5px;text-transform:uppercase;margin:14px 4px 6px}
+.sc{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:7px;box-shadow:var(--sh)}
+.sc .pi{flex:1;min-width:0}.sc .pi b{display:block;font-size:15px;line-height:1.2;word-break:break-word}.sc .pd{display:block;margin-top:2px;color:var(--mu);font-size:11px}
+.sc .sr{flex:none;text-align:right}.sc .st{font-size:15px;font-weight:800;margin-bottom:4px}.sc .bd{display:inline-block;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;color:#fff}
 </style></head><body>
 <div class="hero"><h1 id="ttl">Hausverbot-Check</h1></div>
 <main>
@@ -100,7 +100,7 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 <label>Grund / Objekt (optional)</label><input id="ag"><label>Foto (optional)</label><input type="file" accept="image/*" id="af" class="f">
 <button class="btn" id="abtn" onclick="add()">Eintragen</button><button class="btn sec hide" id="acan" onclick="cancelEdit()">Abbrechen</button><div id="am" style="color:var(--red);margin-top:8px"></div></div>
 <input id="sq" placeholder="Liste durchsuchen…" oninput="render()" style="margin-bottom:14px;box-shadow:var(--sh);background:var(--card)"><div class="card" id="lst"></div><div class="card hide" id="bk"><b>Sicherung</b><small style="display:block;color:var(--mu);margin:4px 0 12px">Die Liste liegt nur auf diesem Gerät.</small><button class="btn" onclick="exportL()">Sicherung speichern</button><button class="btn sec" onclick="$('imp').click()">Sicherung laden</button><input type="file" accept=".json,application/json" id="imp" class="hide" onchange="importL(this)"><div id="im" style="margin-top:8px;color:var(--mu)"></div></div></section>
-<section id="p3" class="hide"><div class="lh"><h2>Scan-Protokoll</h2><span id="cnt4"></span></div><small style="display:block;color:var(--mu);margin:0 4px 14px">Einträge werden nach 24 Stunden automatisch gelöscht.</small><div class="sum" id="sum"></div><div id="slog"></div></section>
+<section id="p3" class="hide"><div class="card" style="padding:14px 16px;margin-bottom:4px"><div class="lh" style="margin:0"><h2>Scan-Protokoll</h2><span id="cnt4"></span></div><small style="display:block;color:var(--mu);font-size:12px;margin-top:4px">Einträge werden nach 24 Stunden automatisch gelöscht.</small></div><div id="slog"></div></section>
 </main>
 <div id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div id="camt"></div><button class="x" onclick="stopCam()">Abbrechen</button><button class="shot" onclick="shot()" aria-label="Aufnehmen"></button></div>
 <div class="bar"><button id="t1" class="on" onclick="tab(1)">Prüfen</button><button id="t2" onclick="tab(2)">Liste (<span id="cnt">0</span>)</button><button id="t3" onclick="tab(3)">Scans (<span id="cnt3">0</span>)</button></div>
@@ -277,11 +277,9 @@ function purgeLog(){var n=Date.now(),a=LG.length;LG=LG.filter(function(e){return
 function saveLog(){try{localStorage.setItem(LK,JSON.stringify(LG))}catch(e){}}
 function logScan(v,n,b,r){var key=v+'|'+n+'|'+b;if(key===lastLog)return;lastLog=key;LG.push({v:v,n:n,t:Date.now(),r:r});saveLog();purgeLog()}
 function kw(d){var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),w=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-w);var y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
-function renderLog(){purgeLog();var a=LG.slice().sort(function(x,y){return y.t-x.t}),h='',cur='',now=Date.now(),c={r:0,o:0,g:0};
-a.forEach(function(e){c[e.r]=(c[e.r]||0)+1});
+function renderLog(){purgeLog();var a=LG.slice().sort(function(x,y){return y.t-x.t}),h='',cur='',now=Date.now();
 $('cnt4').textContent=a.length+(a.length==1?' Scan':' Scans');
-$('sum').innerHTML=a.length?'<div><b>'+a.length+'</b><small>Gesamt</small></div><div><b style="color:var(--red)">'+c.r+'</b><small>Hausverbot</small></div><div><b style="color:var(--org)">'+c.o+'</b><small>Möglich</small></div>':'';
-if(!a.length){$('slog').innerHTML='<div class="card"><small style="color:var(--mu)">Noch keine Scans in den letzten 24 Stunden.</small></div>';return}
+if(!a.length){$('slog').innerHTML='<div class="card" style="margin-top:12px"><small style="color:var(--mu)">Noch keine Scans in den letzten 24 Stunden.</small></div>';return}
 a.forEach(function(e){var d=new Date(e.t),dk=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();
 if(dk!==cur){cur=dk;h+='<div class="lt">'+d.toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})+' · KW '+kw(d)+'</div>'}
 var bg=e.r=='r'?'var(--red)':e.r=='o'?'var(--org)':'var(--grn)',l=e.r=='r'?'Hausverbot':e.r=='o'?'Möglicher Treffer':'Kein Hausverbot',rem=DAY-(now-e.t),rh=Math.floor(rem/36e5),rm=Math.floor(rem%36e5/6e4);
