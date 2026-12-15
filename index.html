@@ -87,6 +87,10 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 #dlg{position:fixed;inset:0;z-index:60;background:rgba(5,10,25,.6);display:flex;align-items:center;justify-content:center;padding:24px}#dlg.hide{display:none}
 .dbox{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:360px;box-shadow:0 20px 50px rgba(0,0,0,.4)}.dbox b{display:block;font-size:20px}.dbox p{color:var(--mu);margin:8px 0 0;font-size:15px;line-height:1.4}
 .dbt{display:flex;gap:10px;margin-top:18px}.dbt .btn{margin-top:0;padding:14px}.btn.red{background:linear-gradient(135deg,#c20f33,#ff3b5c);box-shadow:0 6px 16px rgba(229,23,63,.35)}
+
+#lk{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}#lk.hide{display:none}
+#lk .dbox{max-width:380px;padding:28px 22px}#lk .ic{width:72px;height:72px;margin:0 auto 16px;border-radius:50%;background:linear-gradient(135deg,#0a3ea8,#2f6bff);display:grid;place-items:center}
+#lk b{font-size:24px}#lk .nx{margin-top:16px;padding:14px;background:var(--in);border-radius:16px;font-weight:700;font-size:17px}#lk small{display:block;margin-top:14px;color:var(--mu);line-height:1.5}
 </style></head><body>
 <div class="hero"><h1 id="ttl">Hausverbot-Check</h1></div>
 <main>
@@ -107,6 +111,7 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 <section id="p3" class="hide"><div class="card" style="padding:14px 16px;margin-bottom:4px"><div class="lh" style="margin:0"><h2 id="stt">Scan-Protokoll</h2></div><small style="display:block;color:var(--mu);font-size:12px;margin-top:4px">Einträge werden nach 24 Stunden automatisch gelöscht.</small></div><div id="slog"></div></section>
 </main>
 <div id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div id="camt"></div><button class="x" onclick="stopCam()">Abbrechen</button><button class="shot" onclick="shot()" aria-label="Aufnehmen"></button></div>
+<div id="lk" class="hide"><div class="dbox"><div class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><b>App gesperrt</b><p>Die App ist gerade nicht verfügbar.</p><div class="nx" id="lkn"></div><small>Geöffnet: Mo–Fr 09:00–17:00 und 22:00–06:00 Uhr, Sa + So rund um die Uhr.</small></div></div>
 <div id="dlg" class="hide"><div class="dbox"><b id="dt"></b><p id="dm"></p><div class="dbt"><button class="btn sec" id="dno">Abbrechen</button><button class="btn red" id="dyes">Löschen</button></div></div></div>
 <div class="bar"><button id="t1" class="on" onclick="tab(1)">Prüfen</button><button id="t2" onclick="tab(2)">Liste (<span id="cnt">0</span>)</button><button id="t3" onclick="tab(3)">Scans (<span id="cnt3">0</span>)</button></div>
 <script>
@@ -302,4 +307,10 @@ $('slog').addEventListener('click',function(ev){var c=ev.target.closest&&ev.targ
 
 function ask(t,m,yes){$('dt').textContent=t;$('dm').textContent=m;$('dlg').className='';$('dyes').onclick=function(){$('dlg').className='hide';yes()};$('dno').onclick=function(){$('dlg').className='hide'}}
 $('dlg').addEventListener('click',function(e){if(e.target===this)this.className='hide'});
+
+var OPEN=[[0,360],[540,1020],[1320,1440]];
+function isOpen(d){var w=d.getDay();if(w==0||w==6)return true;var m=d.getHours()*60+d.getMinutes();return OPEN.some(function(r){return m>=r[0]&&m<r[1]})}
+function nextOpen(d){var t=new Date(d.getTime());t.setSeconds(0,0);for(var i=1;i<=8*1440;i++){var x=new Date(t.getTime()+i*6e4);if(isOpen(x))return x}return null}
+function lockCheck(){var n=new Date(),o=isOpen(n);$('lk').className=o?'hide':'';if(!o){var x=nextOpen(n),t=x?x.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'',day='';if(x){var a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),b=new Date(x.getFullYear(),x.getMonth(),x.getDate()),dd=Math.round((b-a)/864e5);day=dd==0?'heute':dd==1?'morgen':x.toLocaleDateString('de-DE',{weekday:'long'})}$('lkn').textContent='Wieder offen: '+day+' ab '+t}}
+lockCheck();setInterval(lockCheck,15000);document.addEventListener('visibilitychange',lockCheck);window.addEventListener('focus',lockCheck);
 </script></body></html>
