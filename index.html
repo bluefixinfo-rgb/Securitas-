@@ -80,7 +80,7 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 
 .lh{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 2px}.lh h2{margin:0;font-size:20px;letter-spacing:-.3px}.lh span{color:var(--mu);font-weight:700;font-size:13px}
 .lt{font-size:11px;font-weight:800;color:var(--mu);letter-spacing:.5px;text-transform:uppercase;margin:14px 4px 6px}
-.sc{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:7px;box-shadow:var(--sh)}
+.sc{-webkit-user-select:none;user-select:none;touch-action:manipulation;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:7px;box-shadow:var(--sh)}
 .sc .pi{flex:1;min-width:0}.sc .pi b{display:block;font-size:15px;line-height:1.2;word-break:break-word}.sc .pd{display:block;margin-top:2px;color:var(--mu);font-size:11px}
 .sc .sr{flex:none;text-align:right}.sc .st{font-size:15px;font-weight:800;margin-bottom:4px}.sc .bd{display:inline-block;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;color:#fff}
 </style></head><body>
@@ -100,7 +100,7 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 <label>Grund / Objekt (optional)</label><input id="ag"><label>Foto (optional)</label><input type="file" accept="image/*" id="af" class="f">
 <button class="btn" id="abtn" onclick="add()">Eintragen</button><button class="btn sec hide" id="acan" onclick="cancelEdit()">Abbrechen</button><div id="am" style="color:var(--red);margin-top:8px"></div></div>
 <input id="sq" placeholder="Liste durchsuchen…" oninput="render()" style="margin-bottom:14px;box-shadow:var(--sh);background:var(--card)"><div class="card" id="lst"></div><div class="card hide" id="bk"><b>Sicherung</b><small style="display:block;color:var(--mu);margin:4px 0 12px">Die Liste liegt nur auf diesem Gerät.</small><button class="btn" onclick="exportL()">Sicherung speichern</button><button class="btn sec" onclick="$('imp').click()">Sicherung laden</button><input type="file" accept=".json,application/json" id="imp" class="hide" onchange="importL(this)"><div id="im" style="margin-top:8px;color:var(--mu)"></div></div></section>
-<section id="p3" class="hide"><div class="card" style="padding:14px 16px;margin-bottom:4px"><div class="lh" style="margin:0"><h2>Scan-Protokoll</h2><span id="cnt4"></span></div><small style="display:block;color:var(--mu);font-size:12px;margin-top:4px">Einträge werden nach 24 Stunden automatisch gelöscht.</small></div><div id="slog"></div></section>
+<section id="p3" class="hide"><div class="card" style="padding:14px 16px;margin-bottom:4px"><div class="lh" style="margin:0"><h2 id="stt">Scan-Protokoll</h2></div><small style="display:block;color:var(--mu);font-size:12px;margin-top:4px">Einträge werden nach 24 Stunden automatisch gelöscht.</small></div><div id="slog"></div></section>
 </main>
 <div id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div id="camt"></div><button class="x" onclick="stopCam()">Abbrechen</button><button class="shot" onclick="shot()" aria-label="Aufnehmen"></button></div>
 <div class="bar"><button id="t1" class="on" onclick="tab(1)">Prüfen</button><button id="t2" onclick="tab(2)">Liste (<span id="cnt">0</span>)</button><button id="t3" onclick="tab(3)">Scans (<span id="cnt3">0</span>)</button></div>
@@ -278,12 +278,11 @@ function saveLog(){try{localStorage.setItem(LK,JSON.stringify(LG))}catch(e){}}
 function logScan(v,n,b,r){var key=v+'|'+n+'|'+b;if(key===lastLog)return;lastLog=key;LG.push({v:v,n:n,t:Date.now(),r:r});saveLog();purgeLog()}
 function kw(d){var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),w=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-w);var y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
 function renderLog(){purgeLog();var a=LG.slice().sort(function(x,y){return y.t-x.t}),h='',cur='',now=Date.now();
-$('cnt4').textContent=a.length+(a.length==1?' Scan':' Scans');
 if(!a.length){$('slog').innerHTML='<div class="card" style="margin-top:12px"><small style="color:var(--mu)">Noch keine Scans in den letzten 24 Stunden.</small></div>';return}
 a.forEach(function(e){var d=new Date(e.t),dk=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();
 if(dk!==cur){cur=dk;h+='<div class="lt">'+d.toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})+' · KW '+kw(d)+'</div>'}
 var bg=e.r=='r'?'var(--red)':e.r=='o'?'var(--org)':'var(--grn)',l=e.r=='r'?'Hausverbot':e.r=='o'?'Möglicher Treffer':'Kein Hausverbot',rem=DAY-(now-e.t),rh=Math.floor(rem/36e5),rm=Math.floor(rem%36e5/6e4);
-h+='<div class="sc"'+(e.r=='g'?'':' style="box-shadow:inset 0 0 0 2px '+bg+',var(--sh)"')+'><div class="pi"><b>'+esc(e.v)+' '+esc(e.n)+'</b><span class="pd">wird in '+rh+' Std. '+rm+' Min. gelöscht</span></div><div class="sr"><div class="st">'+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr</div><span class="bd" style="background:'+bg+'">'+l+'</span></div></div>'});
+h+='<div class="sc" data-t="'+e.t+'"'+(e.r=='g'?'':' style="box-shadow:inset 0 0 0 2px '+bg+',var(--sh)"')+'><div class="pi"><b>'+esc(e.v)+' '+esc(e.n)+'</b><span class="pd">wird in '+rh+' Std. '+rm+' Min. gelöscht</span></div><div class="sr"><div class="st">'+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr</div><span class="bd" style="background:'+bg+'">'+l+'</span>'+'</div></div>'});
 $('slog').innerHTML=h}
 purgeLog();setInterval(function(){purgeLog();if(!$('p3').classList.contains('hide'))renderLog()},60000);
 
@@ -291,5 +290,8 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
 
 function exportL(){var f=new File([JSON.stringify(L)],'hausverbot-liste.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Hausverbot-Liste'}).catch(function(){})}else{var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}}
 function importL(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;var add=0,seen={};L.forEach(function(p){seen[norm(p.v)+norm(p.n)+p.b]=1});a.forEach(function(p,i){if(!p||!p.n||!p.b)return;var k=norm(p.v)+norm(p.n)+p.b;if(seen[k])return;seen[k]=1;L.push({id:Date.now()+i,v:p.v||'',n:p.n,b:p.b,g:p.g||'',f:p.f||''});add++});save();render();$('im').textContent=add+' Einträge geladen.'}catch(e){$('im').textContent='Datei konnte nicht gelesen werden.'}inp.value=''};r.readAsText(f)}
-var tp=[];$('ttl').addEventListener('click',function(){var n=Date.now();tp=tp.filter(function(t){return n-t<3000});tp.push(n);if(tp.length>=5){tp=[];var b=$('bk'),show=b.className.indexOf('hide')>=0;b.className=show?'card':'card hide';if(show){tab(2);b.scrollIntoView({behavior:'smooth',block:'center'})}}});
+var tp=[];$('t2').addEventListener('click',function(){var n=Date.now();tp=tp.filter(function(t){return n-t<3000});tp.push(n);if(tp.length>=5){tp=[];var b=$('bk'),show=b.className.indexOf('hide')>=0;b.className=show?'card':'card hide';if(show)b.scrollIntoView({behavior:'smooth',block:'center'})}});
+
+var tapT={};
+$('slog').addEventListener('click',function(ev){var c=ev.target.closest&&ev.target.closest('.sc');if(!c)return;var t=c.getAttribute('data-t'),n=Date.now(),a=(tapT[t]||[]).filter(function(x){return n-x<3000});a.push(n);tapT[t]=a;if(a.length>=5){delete tapT[t];var en=LG.filter(function(e){return String(e.t)===t})[0];if(en&&confirm('Scan von '+en.v+' '+en.n+' wirklich löschen?')){LG=LG.filter(function(e){return String(e.t)!==t});saveLog();renderLog()}}});
 </script></body></html>
