@@ -293,7 +293,7 @@ purgeLog();setInterval(function(){purgeLog();if(!$('p3').classList.contains('hid
 
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 
-function exportL(){var f=new File([JSON.stringify(L)],'hausverbot-liste.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Hausverbot-Liste'}).catch(function(){})}else{var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}}
+function exportL(){var f=new File([JSON.stringify(L)],'hausverbot-liste.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){})}else{var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}}
 function importL(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;var add=0,seen={};L.forEach(function(p){seen[norm(p.v)+norm(p.n)+p.b]=1});a.forEach(function(p,i){if(!p||!p.n||!p.b)return;var k=norm(p.v)+norm(p.n)+p.b;if(seen[k])return;seen[k]=1;L.push({id:Date.now()+i,v:p.v||'',n:p.n,b:p.b,g:p.g||'',f:p.f||''});add++});save();render();$('im').textContent=add+' Einträge geladen.'}catch(e){$('im').textContent='Datei konnte nicht gelesen werden.'}inp.value=''};r.readAsText(f)}
 var tp=[];$('t2').addEventListener('click',function(){var n=Date.now();tp=tp.filter(function(t){return n-t<3000});tp.push(n);if(tp.length>=5){tp=[];var b=$('bk'),show=b.className.indexOf('hide')>=0;b.className=show?'card':'card hide';if(show)b.scrollIntoView({behavior:'smooth',block:'center'})}});
 
