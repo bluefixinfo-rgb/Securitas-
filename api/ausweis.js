@@ -1,5 +1,5 @@
 // Vercel Serverless Function: POST /api/ausweis
-// Liest per Gemini NUR Vorname, Nachname und Geburtsdatum von einem Ausweisfoto.
+// Liest per Gemini NUR Vorname, Nachname und Geburtsdatum und Ablaufdatum von einem Ausweisfoto.
 // Das Bild wird nicht gespeichert und nicht geloggt.
 //
 // Env-Variablen in Vercel:
@@ -11,10 +11,11 @@ const MODELS = [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-flash-l
   .filter((x, i, arr) => x && arr.indexOf(x) === i);
 
 const PROMPT = `Das Bild zeigt einen Ausweis (ID-Karte, Pass oder Führerausweis).
-Lies ausschliesslich diese drei Angaben:
+Lies ausschliesslich diese vier Angaben:
 - vorname: alle Vornamen, wie auf dem Ausweis
 - nachname: Familienname
 - geburtsdatum: im Format YYYY-MM-DD
+- gueltigbis: Ablaufdatum des Ausweises im Format YYYY-MM-DD (nicht das Ausstellungsdatum; beim Führerausweis nicht das Datum der Kategorien)
 Gib sonst nichts aus (keine Adresse, keine Nummern, keine anderen Daten).
 Wenn eine Angabe nicht sicher lesbar ist oder das Bild kein Ausweis ist, gib für sie einen leeren String zurück.
 Nichts erfinden. Falls eine maschinenlesbare Zone (MRZ) sichtbar ist, nutze sie zur Gegenprüfung.
@@ -34,6 +35,14 @@ function cleanDate(s) {
   if (y < 1900 || mo < 1 || mo > 12 || d < 1 || d > 31) return '';
   if (new Date(`${m[1]}-${m[2]}-${m[3]}`) > new Date()) return '';
   return `${m[1]}-${m[2]}-${m[3]}`;
+}
+
+// Ablaufdatum darf (anders als das Geburtsdatum) in der Zukunft liegen
+function cleanExpiry(s) {
+  const t = String(s || '');
+  if (!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(t)) return '';
+  const d = new Date(t);
+  return !isNaN(d) && d.toISOString().slice(0, 10) === t ? t : '';
 }
 
 module.exports = async function handler(req, res) {
@@ -63,8 +72,9 @@ module.exports = async function handler(req, res) {
           vorname: { type: 'STRING' },
           nachname: { type: 'STRING' },
           geburtsdatum: { type: 'STRING' },
+          gueltigbis: { type: 'STRING' },
         },
-        required: ['vorname', 'nachname', 'geburtsdatum'],
+        required: ['vorname', 'nachname', 'geburtsdatum', 'gueltigbis'],
       },
     },
   });
@@ -96,11 +106,12 @@ module.exports = async function handler(req, res) {
   if (!o) return res.status(502).json({ error: lastErr });
 
   try {
-    // Nur diese drei Felder gehen zurück an die App
+    // Nur diese vier Felder gehen zurück an die App
     return res.status(200).json({
       v: clean(o.vorname),
       n: clean(o.nachname),
       b: cleanDate(o.geburtsdatum),
+      a: cleanExpiry(o.gueltigbis),
     });
   } catch (e) {
     return res.status(502).json({ error: 'ai' });
