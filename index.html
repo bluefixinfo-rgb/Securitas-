@@ -103,7 +103,7 @@ input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:non
 <img id="pv" alt="">
 <div class="card lock" id="fields">
 <label>Vorname</label><input id="cv" autocomplete="off"><label>Nachname</label><input id="cn" autocomplete="off"><label>Geburtsdatum</label><input id="cb" type="text" inputmode="numeric" placeholder="TT.MM.JJJJ" maxlength="10" autocomplete="off">
-<label>Gültig bis</label><input id="ce" type="text" inputmode="numeric" placeholder="TT.MM.JJJJ" maxlength="10" autocomplete="off">
+<input id="ce" type="hidden">
 <button class="btn" onclick="check()">Person prüfen</button><button class="btn sec" onclick="resetC()">Neuer Scan</button></div>
 <div id="chips"></div>
 <details class="dbg hide"><summary></summary><pre id="dbgt"></pre></details>
